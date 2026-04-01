@@ -31,7 +31,7 @@ const DISPLAY_SKILL_MAP = {
 };
 
 function normalizeSkillValue(skill) {
-  if (skill === null || skill === undefined) return "";
+  if (typeof skill !== "string" && typeof skill !== "number") return "";
 
   const raw = String(skill)
     .toLowerCase()
