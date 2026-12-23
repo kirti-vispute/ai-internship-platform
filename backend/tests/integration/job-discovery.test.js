@@ -1,148 +1,134 @@
-// Integration tests for the multi-source discovery pipeline against the
-// real (in-memory) MongoDB: provider failure isolation, per-provider health
-// persistence, and stale/removed-listing deactivation. Every provider's own
-// fetchJobs() is mocked here -- this suite is about the PIPELINE (upsert,
-// health, dedup-by-staleness), not about any individual provider's HTTP
-// parsing (that's job-agent-providers.test.js, a unit test).
+// Integration tests for the discovery pipeline against the real (in-memory)
+// MongoDB: per-source health, failure isolation, quota pacing, and retiring
+// listings. Provider fetchJobs() functions are mocked here -- their HTTP
+// parsing is covered by job-agent-providers.test.js.
+process.env.JSEARCH_API_KEY = "test-key";
+
 const request = require("supertest");
 const app = require("../../src/app");
 const { createInternWithProfile, authHeader } = require("../helpers/factories");
 const ExternalJobListing = require("../../src/modules/job-agent/models/ExternalJobListing");
 const JobProviderHealth = require("../../src/modules/job-agent/models/JobProviderHealth");
 
-jest.mock("../../src/modules/job-agent/providers/remotive.provider");
-jest.mock("../../src/modules/job-agent/providers/adzuna.provider");
-jest.mock("../../src/modules/job-agent/providers/arbeitnow.provider");
-jest.mock("../../src/modules/job-agent/providers/themuse.provider");
-jest.mock("../../src/modules/job-agent/providers/remoteok.provider");
-jest.mock("../../src/modules/job-agent/providers/greenhouse.provider");
-jest.mock("../../src/modules/job-agent/providers/lever.provider");
-jest.mock("../../src/modules/job-agent/providers/jooble.provider");
-
-const remotiveProvider = require("../../src/modules/job-agent/providers/remotive.provider");
-const adzunaProvider = require("../../src/modules/job-agent/providers/adzuna.provider");
-const arbeitnowProvider = require("../../src/modules/job-agent/providers/arbeitnow.provider");
-const themuseProvider = require("../../src/modules/job-agent/providers/themuse.provider");
-const remoteokProvider = require("../../src/modules/job-agent/providers/remoteok.provider");
+const jsearchProvider = require("../../src/modules/job-agent/providers/jsearch.provider");
 const greenhouseProvider = require("../../src/modules/job-agent/providers/greenhouse.provider");
 const leverProvider = require("../../src/modules/job-agent/providers/lever.provider");
-const joobleProvider = require("../../src/modules/job-agent/providers/jooble.provider");
-
 const { discoverExternalJobs } = require("../../src/modules/job-agent/services/job-discovery.service");
 
 function okJob(overrides = {}) {
   return {
-    source: "remotive",
+    source: "linkedin",
     sourceId: "1",
     title: "Backend Intern",
     companyName: "Acme",
-    location: "Remote",
+    location: "Pune, IN",
     workMode: "remote",
     jobType: "internship",
     salaryMin: null,
     salaryMax: null,
     salaryCurrency: "",
-    category: "Engineering",
+    category: "",
     description: "Build things",
-    applyUrl: "https://example.com/jobs/1",
+    applyUrl: "https://www.linkedin.com/jobs/view/1",
     postedAt: new Date(),
     raw: null,
     ...overrides
   };
 }
 
-function stubEveryOtherProviderAsSkipped() {
-  adzunaProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: true, reason: "missing_credentials", jobs: [] });
-  arbeitnowProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: true, reason: "disabled", jobs: [] });
-  themuseProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: true, reason: "disabled", jobs: [] });
-  remoteokProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: true, reason: "disabled", jobs: [] });
-  greenhouseProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: true, reason: "no_board_tokens_configured", jobs: [] });
-  leverProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: true, reason: "no_company_slugs_configured", jobs: [] });
-  joobleProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: true, reason: "missing_credentials", jobs: [] });
-}
+const found = (...jobs) => ({ ok: true, skipped: false, reason: null, jobs });
+
+beforeEach(() => {
+  jest.spyOn(jsearchProvider, "fetchJobs").mockResolvedValue(found(okJob()));
+  jest.spyOn(greenhouseProvider, "fetchJobs").mockResolvedValue({ ok: true, skipped: true, reason: "no_board_tokens_configured", jobs: [] });
+  jest.spyOn(leverProvider, "fetchJobs").mockResolvedValue({ ok: true, skipped: true, reason: "no_company_slugs_configured", jobs: [] });
+});
+
+afterEach(() => jest.restoreAllMocks());
 
 describe("discoverExternalJobs pipeline", () => {
-  beforeEach(() => {
-    stubEveryOtherProviderAsSkipped();
+  test("stores each job under the site it came from, with health per site", async () => {
+    jsearchProvider.fetchJobs.mockResolvedValue(found(okJob(), okJob({ source: "naukri", sourceId: "2", applyUrl: "https://www.naukri.com/2" })));
+    await discoverExternalJobs();
+
+    expect(await ExternalJobListing.countDocuments({ isActive: true })).toBe(2);
+    const naukri = await JobProviderHealth.findOne({ source: "naukri" });
+    expect(naukri).toMatchObject({ status: "ok", jobsFetched: 1 });
+    const indeed = await JobProviderHealth.findOne({ source: "indeed" });
+    expect(indeed).toMatchObject({ status: "ok", jobsFetched: 0 });
   });
 
-  test("upserts jobs from a successful provider and persists its health as ok", async () => {
-    remotiveProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: false, jobs: [okJob()] });
-
+  test("does not spend a second search inside the quota interval", async () => {
     await discoverExternalJobs();
-
-    const listing = await ExternalJobListing.findOne({ source: "remotive", sourceId: "1" });
-    expect(listing).toBeTruthy();
-    expect(listing.title).toBe("Backend Intern");
-    expect(listing.isActive).toBe(true);
-
-    const health = await JobProviderHealth.findOne({ source: "remotive" });
-    expect(health.status).toBe("ok");
-    expect(health.jobsFetched).toBe(1);
-    expect(health.lastSuccessAt).toBeTruthy();
+    await discoverExternalJobs();
+    expect(jsearchProvider.fetchJobs).toHaveBeenCalledTimes(1);
   });
 
-  test("one provider's failure never blocks another provider's jobs, and is recorded as failed", async () => {
-    remotiveProvider.fetchJobs.mockResolvedValue({ ok: false, skipped: false, reason: "remotive_http_500", jobs: [] });
-
+  test("a failed search is recorded, keeps existing listings, and is retried next time", async () => {
+    jsearchProvider.fetchJobs.mockResolvedValue({ ok: false, skipped: false, reason: "http_429", jobs: [] });
+    await discoverExternalJobs();
     await discoverExternalJobs();
 
-    const health = await JobProviderHealth.findOne({ source: "remotive" });
-    expect(health.status).toBe("failed");
-    expect(health.reason).toBe("remotive_http_500");
-
-    const adzunaHealth = await JobProviderHealth.findOne({ source: "adzuna" });
-    expect(adzunaHealth.status).toBe("needs_credentials");
+    expect(jsearchProvider.fetchJobs).toHaveBeenCalledTimes(2);
+    expect(await JobProviderHealth.findOne({ source: "linkedin" })).toMatchObject({ status: "failed", reason: "http_429" });
   });
 
-  test("a job no longer reported by its source in a later sweep is deactivated, not deleted", async () => {
-    remotiveProvider.fetchJobs.mockResolvedValueOnce({ ok: true, skipped: false, jobs: [okJob({ sourceId: "1" }), okJob({ sourceId: "2" })] });
+  test("retires aggregated listings by age, not by absence from one search", async () => {
+    await discoverExternalJobs();
+    await ExternalJobListing.updateOne({ sourceId: "1" }, { $set: { fetchedAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000) } });
+    await ExternalJobListing.create(okJob({ sourceId: "recent" }));
+    await JobProviderHealth.deleteMany({});
+    jsearchProvider.fetchJobs.mockResolvedValue(found());
+
     await discoverExternalJobs();
 
-    let listings = await ExternalJobListing.find({ source: "remotive" }).lean();
-    expect(listings.filter((l) => l.isActive)).toHaveLength(2);
-
-    // Second sweep: source "1" has expired/been removed, only "2" remains.
-    remotiveProvider.fetchJobs.mockResolvedValueOnce({ ok: true, skipped: false, jobs: [okJob({ sourceId: "2" })] });
-    await discoverExternalJobs();
-
-    listings = await ExternalJobListing.find({ source: "remotive" }).lean();
-    const byId = Object.fromEntries(listings.map((l) => [l.sourceId, l.isActive]));
-    expect(byId["1"]).toBe(false);
-    expect(byId["2"]).toBe(true);
-    // Never deleted -- just deactivated, so a tracked application that
-    // references it (jobRef "1") still has somewhere to resolve back to.
-    expect(listings).toHaveLength(2);
+    const active = Object.fromEntries((await ExternalJobListing.find().lean()).map((l) => [l.sourceId, l.isActive]));
+    expect(active).toEqual({ 1: false, recent: true });
   });
 
-  test("stub providers with no legitimate public API are recorded with their own distinct status", async () => {
+  test("a company board that stops listing a job retires it without deleting it", async () => {
+    const posting = (id) => okJob({ source: "greenhouse", sourceId: id, applyUrl: `https://boards.greenhouse.io/acme/${id}` });
+    greenhouseProvider.fetchJobs.mockResolvedValueOnce(found(posting("a"), posting("b")));
     await discoverExternalJobs();
-    const naukriHealth = await JobProviderHealth.findOne({ source: "naukri" });
-    expect(naukriHealth.status).toBe("no_legitimate_api");
+    greenhouseProvider.fetchJobs.mockResolvedValueOnce(found(posting("b")));
+    await discoverExternalJobs();
+
+    const boards = await ExternalJobListing.find({ source: "greenhouse" }).lean();
+    expect(Object.fromEntries(boards.map((l) => [l.sourceId, l.isActive]))).toEqual({ a: false, b: true });
   });
 });
 
-describe("GET /api/job-agent/providers", () => {
-  test("reports every named source, including ones with no DB health record yet, without fabricating success", async () => {
-    const { user } = await createInternWithProfile();
-    const res = await request(app).get("/api/job-agent/providers").set(authHeader(user));
-    expect(res.status).toBe(200);
-    const bySource = Object.fromEntries(res.body.data.providers.map((p) => [p.source, p]));
-    expect(bySource.naukri.status).toBe("no_legitimate_api");
-    expect(bySource.linkedin.status).toBe("no_legitimate_api");
-    expect(bySource.indeed.status).toBe("no_legitimate_api");
-    expect(bySource.wellfound.status).toBe("no_legitimate_api");
-  });
-
-  test("reflects a real recorded sweep result", async () => {
-    stubEveryOtherProviderAsSkipped();
-    remotiveProvider.fetchJobs.mockResolvedValue({ ok: true, skipped: false, jobs: [okJob()] });
+describe("removed job websites", () => {
+  test("their leftover listings and health rows are never served", async () => {
+    await ExternalJobListing.collection.insertOne({ ...okJob({ source: "remoteok", sourceId: "old", title: "Leftover Listing" }), isActive: true, fetchedAt: new Date() });
+    await JobProviderHealth.create({ source: "remoteok", status: "ok" });
     await discoverExternalJobs();
 
     const { user } = await createInternWithProfile();
-    const res = await request(app).get("/api/job-agent/providers").set(authHeader(user));
-    const bySource = Object.fromEntries(res.body.data.providers.map((p) => [p.source, p]));
-    expect(bySource.remotive.status).toBe("ok");
-    expect(bySource.remotive.jobsFetched).toBe(1);
+    const feed = await request(app).get("/api/job-agent/feed?limit=50").set(authHeader(user));
+    expect(feed.body.data.jobs.map((job) => job.source)).toEqual(["linkedin"]);
+
+    const providers = await request(app).get("/api/job-agent/providers").set(authHeader(user));
+    expect(providers.body.data.providers.map((p) => p.source)).not.toContain("remoteok");
+  });
+});
+
+describe("POST /api/job-agent/insights", () => {
+  test("returns a briefing and a job analysis built from the server's own feed", async () => {
+    await discoverExternalJobs();
+    const { user } = await createInternWithProfile();
+
+    const brief = await request(app).post("/api/job-agent/insights/brief").set(authHeader(user));
+    expect(brief.status).toBe(200);
+    expect(brief.body.data.brief.picks[0]).toMatchObject({ source: "linkedin", sourceId: "1" });
+
+    const analysis = await request(app).post("/api/job-agent/insights/job").set(authHeader(user)).send({ jobSource: "linkedin", jobRef: "1" });
+    expect(analysis.status).toBe(200);
+    expect(["apply", "stretch", "skip"]).toContain(analysis.body.data.analysis.verdict);
+
+    const missing = await request(app).post("/api/job-agent/insights/job").set(authHeader(user)).send({ jobSource: "linkedin", jobRef: "nope" });
+    expect(missing.status).toBe(404);
+    const bad = await request(app).post("/api/job-agent/insights/job").set(authHeader(user)).send({ jobSource: { $ne: null }, jobRef: "1" });
+    expect(bad.status).toBe(400);
   });
 });

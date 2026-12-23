@@ -612,7 +612,8 @@ function describeAsClause(descPhrase) {
 async function polishCoverLetter(templateContent, { userId, jobTitle } = {}) {
   const result = await routeCompletion({
     operation: "job-agent-cover-letter",
-    payload: { jobTitle: String(jobTitle || ""), length: templateContent.length },
+    // Keyed on the whole draft: title + length alone let two companies share one cached letter.
+    payload: { jobTitle: String(jobTitle || ""), draft: templateContent },
     userId,
     systemPrompt:
       "You are helping a student polish the tone of a cover letter draft for a job application. Rewrite it to read as " +
@@ -625,7 +626,8 @@ async function polishCoverLetter(templateContent, { userId, jobTitle } = {}) {
     userPrompt: templateContent,
     skipRateLimit: false,
     localFallback: async () => ({ provider: "local-heuristics", content: templateContent })
-  });
+    // Rate limited or unavailable: the draft itself is still a usable letter.
+  }).catch(() => ({ provider: "local-heuristics", content: templateContent }));
 
   const content = stripContactTokensFromBody(result?.content || "");
   const isSane = content.length > 0 && content.length < templateContent.length * 2.5;

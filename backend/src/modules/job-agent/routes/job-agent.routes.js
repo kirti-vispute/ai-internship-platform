@@ -41,6 +41,8 @@ router.post("/resume", controller.resumeAgent);
 router.get("/status", controller.getStatus);
 router.get("/feed", controller.getFeed);
 router.get("/providers", controller.getProviderHealth);
+router.post("/insights/brief", controller.getShortlistBrief);
+router.post("/insights/job", controller.getJobAnalysis);
 
 router.get("/applications", controller.listApplications);
 router.post("/applications", controller.trackJob);

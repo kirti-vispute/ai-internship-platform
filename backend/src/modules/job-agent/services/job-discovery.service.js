@@ -1,18 +1,10 @@
 const { PLATFORM_CONFIG } = require("../../../shared/config/platform.config");
 const ExternalJobListing = require("../models/ExternalJobListing");
 const JobProviderHealth = require("../models/JobProviderHealth");
-const remotiveProvider = require("../providers/remotive.provider");
-const adzunaProvider = require("../providers/adzuna.provider");
-const arbeitnowProvider = require("../providers/arbeitnow.provider");
-const themuseProvider = require("../providers/themuse.provider");
-const remoteokProvider = require("../providers/remoteok.provider");
+const JobAgentPreference = require("../models/JobAgentPreference");
+const jsearchProvider = require("../providers/jsearch.provider");
 const greenhouseProvider = require("../providers/greenhouse.provider");
 const leverProvider = require("../providers/lever.provider");
-const joobleProvider = require("../providers/jooble.provider");
-const naukriProvider = require("../providers/naukri.provider");
-const linkedinProvider = require("../providers/linkedin.provider");
-const indeedProvider = require("../providers/indeed.provider");
-const wellfoundProvider = require("../providers/wellfound.provider");
 const {
   getCanonicalSkillVocabulary,
   textMentionsSkill
@@ -37,14 +29,10 @@ const { isSafeHttpUrl } = require("../../../shared/utils/url-validator");
 
 const CANONICAL_SKILLS = getCanonicalSkillVocabulary();
 
-// Broad, role-agnostic default search terms covering the categories the
-// product is aimed at (software engineering, AI/ML, data science,
-// internships) -- per-user relevance is handled later by the fit-scoring
-// engine against each candidate's own preferences, not by narrowing the
-// shared fetch itself.
-const DEFAULT_REMOTIVE_CATEGORY = "software-dev";
-const DEFAULT_ADZUNA_QUERY = "software engineer OR developer OR data science OR machine learning";
-const DEFAULT_JOOBLE_KEYWORDS = "software engineer intern";
+const { AGGREGATED_SOURCES } = jsearchProvider;
+// Search results differ from query to query, so a listing missing from one
+// search proves nothing. Aggregated listings are retired by age instead.
+const AGGREGATED_STALE_MS = 14 * 24 * 60 * 60 * 1000;
 
 function extractSkillsFromText(text) {
   if (!text) return [];
@@ -141,9 +129,9 @@ async function runProvider(providerName, fetchFn, fetchArgs) {
 
   if (result.skipped || !result.ok) {
     const status = result.skipped
-      ? (result.reason === "missing_credentials" || result.reason === "no_board_tokens_configured" || result.reason === "no_company_slugs_configured"
+      ? (result.reason === "no_board_tokens_configured" || result.reason === "no_company_slugs_configured"
         ? "needs_credentials"
-        : (result.reason === "no_legitimate_public_api" ? "no_legitimate_api" : "skipped"))
+        : "skipped")
       : "failed";
     await recordProviderHealth(providerName, { status, reason: result.reason, jobsFetched: 0 });
     return {
@@ -197,28 +185,80 @@ async function runProvider(providerName, fetchFn, fetchArgs) {
 }
 
 /**
- * Runs one discovery pass across every configured external provider.
- * Returns a per-provider summary; never throws, so a scheduler sweep or a
- * manual "refresh now" call always gets a usable report even if every
- * provider failed.
+ * One search per run, for one of the roles candidates actually asked for,
+ * taking turns when there are several.
+ */
+async function nextSearchQuery(turn) {
+  const roles = (await JobAgentPreference.distinct("desiredRoles", { enabled: true })).filter(Boolean).sort();
+  const role = roles.length ? roles[turn % roles.length] : "software developer";
+  return `${role} internship in India`;
+}
+
+async function discoverAggregated() {
+  const { apiKey, minIntervalHours } = PLATFORM_CONFIG.jobAgent.providers.jsearch;
+  const intervalMs = Math.max(1, minIntervalHours) * 60 * 60 * 1000;
+  const summary = { provider: "jsearch", ok: true, skipped: false, reason: null, fetched: 0, upserted: 0, failed: 0 };
+
+  const expired = await ExternalJobListing.updateMany(
+    { source: { $in: AGGREGATED_SOURCES }, isActive: true, fetchedAt: { $lt: new Date(Date.now() - AGGREGATED_STALE_MS) } },
+    { $set: { isActive: false } }
+  );
+  summary.deactivated = expired.modifiedCount || 0;
+
+  // The free key has a small monthly quota: after a good run, wait out the
+  // interval (remembered in the database, so restarts do not spend it).
+  if (apiKey) {
+    const last = await JobProviderHealth.findOne({ source: "jsearch" }).lean();
+    if (last?.status === "ok" && Date.now() - new Date(last.lastRunAt).getTime() < intervalMs) {
+      return { ...summary, skipped: true, reason: "waiting_for_quota_interval" };
+    }
+  }
+
+  const query = apiKey ? await nextSearchQuery(Math.floor(Date.now() / intervalMs)) : "";
+  const result = await jsearchProvider.fetchJobs({ query }).catch((error) => ({
+    ok: false,
+    skipped: false,
+    reason: error?.message || "provider_threw",
+    jobs: []
+  }));
+
+  const counts = new Map();
+  for (const job of result.jobs) {
+    try {
+      await upsertListing(job);
+      summary.upserted += 1;
+      counts.set(job.source, (counts.get(job.source) || 0) + 1);
+    } catch (error) {
+      summary.failed += 1;
+      // eslint-disable-next-line no-console
+      console.error(`[job-agent] failed to upsert ${job.source} job ${job.sourceId}:`, error.message);
+    }
+  }
+
+  const status = result.skipped
+    ? (result.reason === "missing_credentials" ? "needs_credentials" : "skipped")
+    : (result.ok ? "ok" : "failed");
+  const reason = result.reason || "";
+  await recordProviderHealth("jsearch", { status, reason, jobsFetched: result.jobs.length });
+  for (const source of AGGREGATED_SOURCES) {
+    await recordProviderHealth(source, { status, reason, jobsFetched: counts.get(source) || 0 });
+  }
+
+  return { ...summary, ok: Boolean(result.ok), skipped: Boolean(result.skipped), reason: result.reason || null, fetched: result.jobs.length };
+}
+
+/**
+ * Runs one discovery pass across every configured external source.
+ * Returns a per-provider summary; never throws, so a scheduler sweep always
+ * gets a usable report even if every provider failed.
  */
 async function discoverExternalJobs() {
-  const config = PLATFORM_CONFIG.jobAgent;
-  const limit = config.maxJobsPerSweep || 200;
+  const limit = PLATFORM_CONFIG.jobAgent.maxJobsPerSweep || 200;
 
   const results = await Promise.all([
-    runProvider("remotive", remotiveProvider.fetchJobs, { category: DEFAULT_REMOTIVE_CATEGORY, limit }),
-    runProvider("adzuna", adzunaProvider.fetchJobs, { what: DEFAULT_ADZUNA_QUERY, resultsPerPage: Math.min(limit, 50) }),
-    runProvider("arbeitnow", arbeitnowProvider.fetchJobs, { limit }),
-    runProvider("themuse", themuseProvider.fetchJobs, { limit }),
-    runProvider("remoteok", remoteokProvider.fetchJobs, { limit }),
+    discoverAggregated(),
     runProvider("greenhouse", greenhouseProvider.fetchJobs, { limit }),
-    runProvider("lever", leverProvider.fetchJobs, { limit }),
-    runProvider("jooble", joobleProvider.fetchJobs, { keywords: DEFAULT_JOOBLE_KEYWORDS, limit }),
-    runProvider("naukri", naukriProvider.fetchJobs, {}),
-    runProvider("linkedin", linkedinProvider.fetchJobs, {}),
-    runProvider("indeed", indeedProvider.fetchJobs, {}),
-    runProvider("wellfound", wellfoundProvider.fetchJobs, {})
+    runProvider("lever", leverProvider.fetchJobs, { limit })
   ]);
 
   return {

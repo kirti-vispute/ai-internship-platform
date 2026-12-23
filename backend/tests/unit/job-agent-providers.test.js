@@ -51,105 +51,41 @@ afterEach(() => {
   jest.resetModules();
 });
 
-describe("arbeitnow.provider (keyless public API)", () => {
-  test("normalizes real-shaped Arbeitnow listings", async () => {
+describe("jsearch.provider (LinkedIn, Indeed, Naukri, Unstop, HireDoor only)", () => {
+  const posting = (id, link, extra = {}) => ({ job_id: id, job_title: "SWE Intern", employer_name: "Acme", job_apply_link: link, job_city: "Pune", job_country: "IN", ...extra });
+
+  test("is skipped as missing_credentials without a key", async () => {
+    delete process.env.JSEARCH_API_KEY;
+    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/jsearch.provider");
+    expect(await fetchJobs({ query: "intern" })).toEqual({ ok: true, skipped: true, reason: "missing_credentials", jobs: [] });
+  });
+
+  test("keeps only postings that can be applied to on a trusted site, and drops every other job website", async () => {
+    process.env.JSEARCH_API_KEY = "test-key";
     mockFetchOnce({
       body: {
         data: [
-          { slug: "job-1", title: "Backend Intern", company_name: "Acme", url: "https://arbeitnow.com/jobs/job-1", location: "Berlin", remote: true, job_types: ["Internship"], tags: ["node"], description: "<p>Build APIs</p>", created_at: 1700000000 }
+          posting("1", "https://in.linkedin.com/jobs/view/1", { job_employment_type: "Internship", job_is_remote: true }),
+          posting("2", "https://somejobs.example/2", { apply_options: [{ apply_link: "https://www.naukri.com/job-2" }] }),
+          posting("3", "https://somejobs.example/3"),
+          posting("4", "https://notlinkedin.com/4")
         ]
       }
     });
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/arbeitnow.provider");
-    const result = await fetchJobs({ limit: 10 });
-    expect(result.ok).toBe(true);
-    expect(result.jobs).toHaveLength(1);
-    expect(result.jobs[0]).toMatchObject({ source: "arbeitnow", sourceId: "job-1", title: "Backend Intern", workMode: "remote", jobType: "internship" });
-    expect(result.jobs[0].description).toBe("Build APIs");
-    expect(result.jobs[0].postedAt).toEqual(new Date(1700000000 * 1000));
+    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/jsearch.provider");
+    const { jobs } = await fetchJobs({ query: "intern" });
+    expect(jobs.map((job) => [job.sourceId, job.source])).toEqual([["1", "linkedin"], ["2", "naukri"]]);
+    expect(jobs[0]).toMatchObject({ jobType: "internship", workMode: "remote", location: "Pune, IN" });
+    expect(jobs[1]).toMatchObject({ workMode: "", applyUrl: "https://www.naukri.com/job-2" });
   });
 
-  test("drops malformed entries missing required fields instead of throwing", async () => {
-    mockFetchOnce({ body: { data: [{ title: "No slug or url" }] } });
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/arbeitnow.provider");
-    const result = await fetchJobs({});
-    expect(result.ok).toBe(true);
-    expect(result.jobs).toEqual([]);
-  });
-
-  test("is skipped (not failed) when disabled via env", async () => {
-    process.env.JOB_PROVIDER_ARBEITNOW_ENABLED = "false";
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/arbeitnow.provider");
-    const result = await fetchJobs({});
-    expect(result).toEqual({ ok: true, skipped: true, reason: "disabled", jobs: [] });
-  });
-
-  test("reports a non-200 response as a failure, not a thrown error", async () => {
-    mockFetchOnce({ ok: false, status: 503 });
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/arbeitnow.provider");
-    const result = await fetchJobs({});
-    expect(result.ok).toBe(false);
-    expect(result.reason).toBe("arbeitnow_http_503");
-    expect(result.jobs).toEqual([]);
-  });
-
-  test("reports a network-level throw as a failure, not an unhandled rejection", async () => {
-    mockFetchOnce({ throws: new Error("ECONNRESET") });
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/arbeitnow.provider");
-    const result = await fetchJobs({});
-    expect(result.ok).toBe(false);
-    expect(result.reason).toContain("arbeitnow_");
-  });
-});
-
-describe("themuse.provider (keyless, provider-stated seniority levels)", () => {
-  test("normalizes listings and classifies an Internship-level posting via jobType", async () => {
-    mockFetchOnce({
-      body: {
-        results: [
-          {
-            id: 55,
-            name: "Data Science Intern",
-            company: { name: "Globex" },
-            locations: [{ name: "Remote" }],
-            levels: [{ name: "Internship" }],
-            categories: [{ name: "Data Science" }],
-            contents: "<p>Analyze data</p>",
-            publication_date: "2026-01-01T00:00:00Z",
-            refs: { landing_page: "https://themuse.com/jobs/55" }
-          }
-        ]
-      }
-    });
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/themuse.provider");
-    const result = await fetchJobs({ levelFilter: "Internship" });
-    expect(result.ok).toBe(true);
-    expect(result.jobs[0]).toMatchObject({ source: "themuse", sourceId: "55", jobType: "internship", workMode: "remote" });
-    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining("level=Internship"), expect.anything());
-  });
-
-  test("drops a listing with no landing_page link", async () => {
-    mockFetchOnce({ body: { results: [{ id: 1, name: "X", refs: {} }] } });
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/themuse.provider");
-    const result = await fetchJobs({});
-    expect(result.jobs).toEqual([]);
-  });
-});
-
-describe("remoteok.provider (keyless, skips the feed's own legal-notice element)", () => {
-  test("skips the first legal-notice element and normalizes real job entries", async () => {
-    mockFetchOnce({
-      body: [
-        { legal: "API Terms of Service..." },
-        { id: 777, position: "DevOps Engineer", company: "Initech", url: "https://remoteok.com/remote-jobs/777", location: "Worldwide", tags: ["devops"], description: "Run infra", date: "2026-02-01T00:00:00Z", salary_min: 60000, salary_max: 90000 }
-      ]
-    });
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/remoteok.provider");
-    const result = await fetchJobs({});
-    expect(result.ok).toBe(true);
-    expect(result.jobs).toHaveLength(1);
-    expect(result.jobs[0]).toMatchObject({ source: "remoteok", sourceId: "777", workMode: "remote", salaryMin: 60000, salaryMax: 90000 });
-    expect(result.jobs[0].raw.requiresAttribution).toBe(true);
+  test("falls back to the older /search path, and reports the HTTP status on failure", async () => {
+    process.env.JSEARCH_API_KEY = "test-key";
+    global.fetch = jest.fn((url) => Promise.resolve({ ok: false, status: String(url).includes("search-v2") ? 404 : 403 }));
+    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/jsearch.provider");
+    const result = await fetchJobs({ query: "intern" });
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ ok: false, reason: "http_403", jobs: [] });
   });
 });
 
@@ -201,39 +137,4 @@ describe("lever.provider (per-company slugs, legitimate company-career-page API)
     expect(result.ok).toBe(true);
     expect(result.jobs[0]).toMatchObject({ source: "lever", sourceId: "spotify:abc", companyName: "spotify", workMode: "remote" });
   });
-});
-
-describe("jooble.provider (optional API key)", () => {
-  test("is skipped as missing_credentials when no API key is configured", async () => {
-    delete process.env.JOOBLE_API_KEY;
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/jooble.provider");
-    const result = await fetchJobs({});
-    expect(result).toEqual({ ok: true, skipped: true, reason: "missing_credentials", jobs: [] });
-  });
-
-  test("POSTs to the key-scoped endpoint and normalizes results once configured", async () => {
-    process.env.JOOBLE_API_KEY = "test-key-123";
-    mockFetchOnce({ body: { jobs: [{ id: 9, title: "QA Intern", company: "Acme", link: "https://jooble.org/jobs/9", location: "Pune", snippet: "Test things", updated: "2026-01-01" }] } });
-    const { fetchJobs } = freshRequire("../../src/modules/job-agent/providers/jooble.provider");
-    const result = await fetchJobs({ keywords: "qa intern" });
-    expect(result.ok).toBe(true);
-    expect(result.jobs[0]).toMatchObject({ source: "jooble", sourceId: "9" });
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/test-key-123"),
-      expect.objectContaining({ method: "POST" })
-    );
-  });
-});
-
-describe("naukri / linkedin / indeed / wellfound provider stubs", () => {
-  test.each(["naukri", "linkedin", "indeed", "wellfound"])(
-    "%s has no legitimate public API today and always reports skipped, never fabricating jobs",
-    async (name) => {
-      // eslint-disable-next-line global-require, import/no-dynamic-require
-      const { fetchJobs, SOURCE } = require(`../../src/modules/job-agent/providers/${name}.provider`);
-      const result = await fetchJobs();
-      expect(SOURCE).toBe(name);
-      expect(result).toEqual({ ok: true, skipped: true, reason: "no_legitimate_public_api", jobs: [] });
-    }
-  );
 });

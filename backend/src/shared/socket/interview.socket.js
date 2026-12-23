@@ -245,6 +245,34 @@ function initInterviewSocket() {
       }
     });
 
+    // Live speech-to-text: each client transcribes its own microphone in the
+    // browser and relays the text here. Relay-only (not persisted) -- the room
+    // access check keeps non-participants out, and text is length-capped.
+    socket.on("interview:transcript", async ({ roomId, id, text, final }, callback) => {
+      try {
+        const normalizedRoomId = normalizeRoomId(roomId);
+        const access = await interviewRoomService.verifySocketRoomAccess(socket.user, normalizedRoomId);
+        const cleanText = String(text || "").trim().slice(0, 600);
+        if (!cleanText) {
+          callback?.({ ok: true });
+          return;
+        }
+        socket.to(interviewRoomChannel(normalizedRoomId)).emit("interview:transcript", {
+          roomId: normalizedRoomId,
+          id: String(id || "").slice(0, 64),
+          userId: String(socket.user._id),
+          socketId: socket.id,
+          role: access.participantRole,
+          text: cleanText,
+          final: Boolean(final),
+          at: new Date().toISOString()
+        });
+        callback?.({ ok: true });
+      } catch (error) {
+        callback?.({ ok: false, message: error.message || "Failed to relay transcript" });
+      }
+    });
+
     socket.on("interview:hand-raise", async ({ roomId, raised }, callback) => {
       try {
         const normalizedRoomId = normalizeRoomId(roomId);

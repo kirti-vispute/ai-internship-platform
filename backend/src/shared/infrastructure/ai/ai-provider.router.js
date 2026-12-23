@@ -5,9 +5,15 @@ const { completeWithHuggingFace } = require("./huggingface.provider");
 const { assertWithinAiRateLimit } = require("./ai-rate-limiter.service");
 const { getCachedAiResponse, setCachedAiResponse } = require("../cache/cache.service");
 
-async function routeCompletion({ operation, payload, userId, systemPrompt, userPrompt, localFallback, skipRateLimit = false }) {
+async function routeCompletion({ operation, payload, userId, systemPrompt, userPrompt, localFallback, skipRateLimit = false, maxTokens, temperature, json }) {
   if (!PLATFORM_CONFIG.ai.enabled) {
     return localFallback ? await localFallback() : { provider: "disabled", content: "" };
+  }
+
+  // A cached answer costs nothing, so it is served before the rate limit is counted.
+  const cached = await getCachedAiResponse(operation, payload, userId);
+  if (cached) {
+    return cached;
   }
 
   let rate = { remaining: null, limit: PLATFORM_CONFIG.ai.requestsPerMinute };
@@ -18,16 +24,11 @@ async function routeCompletion({ operation, payload, userId, systemPrompt, userP
     }
   }
 
-  const cached = await getCachedAiResponse(operation, payload, userId);
-  if (cached) {
-    return cached;
-  }
-
   const attempts = [];
 
   if (!PLATFORM_CONFIG.ai.preferLocalHeuristics) {
     if (PLATFORM_CONFIG.ai.groqApiKey) {
-      attempts.push(async () => completeWithGroq({ systemPrompt, userPrompt }));
+      attempts.push(async () => completeWithGroq({ systemPrompt, userPrompt, maxTokens, temperature, json }));
     }
     if (PLATFORM_CONFIG.ai.huggingFaceApiKey) {
       attempts.push(async () => completeWithHuggingFace({ systemPrompt, userPrompt }));
@@ -41,7 +42,7 @@ async function routeCompletion({ operation, payload, userId, systemPrompt, userP
       }
     }
     if (PLATFORM_CONFIG.ai.groqApiKey) {
-      attempts.push(async () => completeWithGroq({ systemPrompt, userPrompt }));
+      attempts.push(async () => completeWithGroq({ systemPrompt, userPrompt, maxTokens, temperature, json }));
     }
     if (PLATFORM_CONFIG.ai.huggingFaceApiKey) {
       attempts.push(async () => completeWithHuggingFace({ systemPrompt, userPrompt }));
@@ -61,8 +62,8 @@ async function routeCompletion({ operation, payload, userId, systemPrompt, userP
   }
 
   if (localFallback) {
+    // Not cached: a passing provider outage must not pin the fallback for the cache lifetime.
     const fallback = await localFallback();
-    await setCachedAiResponse(operation, payload, userId, fallback);
     return { ...fallback, cacheHit: false, provider: fallback.provider || "local", fallbackUsed: true };
   }
 

@@ -75,35 +75,20 @@ const PLATFORM_CONFIG = Object.freeze({
       preferences: toInt(process.env.JOB_AGENT_WEIGHT_PREFERENCES, 0.15)
     },
     providers: {
-      remotive: {
-        enabled: toBool(process.env.JOB_PROVIDER_REMOTIVE_ENABLED, true),
-        baseUrl: process.env.REMOTIVE_API_BASE_URL || "https://remotive.com/api/remote-jobs"
-      },
-      adzuna: {
-        enabled: toBool(process.env.JOB_PROVIDER_ADZUNA_ENABLED, true),
-        appId: process.env.ADZUNA_APP_ID || "",
-        appKey: process.env.ADZUNA_APP_KEY || "",
-        country: process.env.ADZUNA_COUNTRY || "in",
-        baseUrl: process.env.ADZUNA_API_BASE_URL || "https://api.adzuna.com/v1/api/jobs"
-      },
-      // Free, keyless public APIs -- active by default, same as Remotive.
-      arbeitnow: {
-        enabled: toBool(process.env.JOB_PROVIDER_ARBEITNOW_ENABLED, true),
-        baseUrl: process.env.ARBEITNOW_API_BASE_URL || "https://www.arbeitnow.com/api/job-board-api"
-      },
-      themuse: {
-        enabled: toBool(process.env.JOB_PROVIDER_THEMUSE_ENABLED, true),
-        baseUrl: process.env.THEMUSE_API_BASE_URL || "https://www.themuse.com/api/public/jobs"
-      },
-      remoteok: {
-        enabled: toBool(process.env.JOB_PROVIDER_REMOTEOK_ENABLED, true),
-        baseUrl: process.env.REMOTEOK_API_BASE_URL || "https://remoteok.com/api"
+      // LinkedIn, Indeed, Naukri, Unstop and HireDoor postings, read through
+      // JSearch with a free key (see providers/jsearch.provider.js).
+      jsearch: {
+        enabled: toBool(process.env.JOB_PROVIDER_JSEARCH_ENABLED, true),
+        apiKey: process.env.JSEARCH_API_KEY || "",
+        baseUrl: process.env.JSEARCH_API_BASE_URL || "https://jsearch.p.rapidapi.com",
+        country: process.env.JSEARCH_COUNTRY || "in",
+        // Free quota is small: 8 hours is about 90 requests a month.
+        minIntervalHours: toInt(process.env.JSEARCH_MIN_INTERVAL_HOURS, 8)
       },
       // "Company career pages", done legitimately: these two ATS platforms
       // publish a public JSON API per company for the exact data their own
       // /careers page renders. A no-op (skipped) until at least one board
-      // token / company slug is configured -- same optional pattern as
-      // Adzuna/Jooble, just keyless instead of credential-gated.
+      // token / company slug is configured. Keyless.
       greenhouse: {
         enabled: toBool(process.env.JOB_PROVIDER_GREENHOUSE_ENABLED, true),
         baseUrl: process.env.GREENHOUSE_API_BASE_URL || "https://boards-api.greenhouse.io/v1/boards",
@@ -119,23 +104,7 @@ const PLATFORM_CONFIG = Object.freeze({
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean)
-      },
-      // Free-tier aggregator requiring a registered API key -- optional,
-      // same pattern as Adzuna.
-      jooble: {
-        enabled: toBool(process.env.JOB_PROVIDER_JOOBLE_ENABLED, true),
-        apiKey: process.env.JOOBLE_API_KEY || "",
-        baseUrl: process.env.JOOBLE_API_BASE_URL || "https://jooble.org/api"
-      },
-      // No legitimate public API exists for these today -- see each
-      // provider file's own doc comment. Kept as config entries (rather
-      // than omitted) so the dashboard's provider-health panel can report
-      // them as "requires partnership/credentials" instead of silently
-      // pretending they don't exist.
-      naukri: { enabled: true },
-      linkedin: { enabled: true },
-      indeed: { enabled: true },
-      wellfound: { enabled: true }
+      }
     }
   },
 
