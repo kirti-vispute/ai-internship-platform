@@ -7,7 +7,7 @@
   --bg-soft: #0f172a;
   --text: #e2e8f0;
   --muted: #94a3b8;
-  --ring: rgba(59, 130, 246, 0.45);
+  --ring: rgba(var(--ds-primary-rgb), 0.45);
 }
 
 * {
@@ -170,9 +170,9 @@ body:has(.internai-home) {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(59, 130, 246, 0.18) 20%,
-    rgba(34, 211, 238, 0.12) 50%,
-    rgba(249, 115, 22, 0.1) 80%,
+    rgba(var(--ds-primary-rgb), 0.18) 20%,
+    rgba(var(--ds-accent-rgb), 0.12) 50%,
+    rgba(var(--ds-accent-rgb), 0.1) 80%,
     transparent
   );
 }
@@ -284,7 +284,7 @@ body:has(.internai-home) {
 
 .internai-embed-cell--interactive:hover {
   background: rgba(12, 18, 32, 0.95);
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(var(--ds-primary-rgb), 0.22);
 }
 
 .internai-embed-icon {
@@ -295,8 +295,8 @@ body:has(.internai-home) {
 }
 
 .internai-embed-cell--interactive:hover .internai-embed-icon {
-  border-color: rgba(34, 211, 238, 0.28);
-  box-shadow: inset 0 0 12px rgba(59, 130, 246, 0.12);
+  border-color: rgba(var(--ds-accent-rgb), 0.28);
+  box-shadow: inset 0 0 12px rgba(var(--ds-primary-rgb), 0.12);
 }
 
 .internai-embed-title {
@@ -446,7 +446,7 @@ body:has(.internai-home) {
 }
 
 .internai-hero-glow {
-  text-shadow: 0 0 32px rgba(59, 130, 246, 0.35), 0 2px 20px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 0 32px rgba(var(--ds-primary-rgb), 0.35), 0 2px 20px rgba(0, 0, 0, 0.5);
 }
 
 .internai-hero-title-aura {
@@ -458,7 +458,7 @@ body:has(.internai-home) {
   height: 5rem;
   width: 11rem;
   border-radius: 9999px;
-  background: radial-gradient(ellipse at 40% 50%, rgba(59, 130, 246, 0.2) 0%, transparent 72%);
+  background: radial-gradient(ellipse at 40% 50%, rgba(var(--ds-primary-rgb), 0.2) 0%, transparent 72%);
   filter: blur(16px);
 }
 
@@ -485,14 +485,14 @@ body:has(.internai-home) {
 }
 
 .internai-badge {
-  @apply inline-flex items-center gap-1.5 rounded-full border border-[rgba(59,130,246,0.28)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-internai-blue;
+  @apply inline-flex items-center gap-1.5 rounded-full border border-[rgba(var(--ds-primary-rgb),0.28)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-internai-blue;
   background: rgba(10, 15, 25, 0.85);
 }
 
 .internai-badge::before {
   content: "";
   @apply h-1 w-1 rounded-full bg-internai-blue;
-  box-shadow: 0 0 6px rgba(59, 130, 246, 0.8);
+  box-shadow: 0 0 6px rgba(var(--ds-primary-rgb), 0.8);
 }
 
 .internai-chip {
@@ -506,7 +506,7 @@ body:has(.internai-home) {
 
 .internai-progress-fill {
   @apply h-full rounded-full bg-gradient-to-r from-internai-blue via-internai-cyan to-internai-orange transition-all duration-700 ease-out;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.22), 0 0 6px rgba(249, 115, 22, 0.12);
+  box-shadow: 0 0 10px rgba(var(--ds-primary-rgb), 0.22), 0 0 6px rgba(var(--ds-accent-rgb), 0.12);
 }
 
 .internai-btn-primary {
@@ -516,7 +516,7 @@ body:has(.internai-home) {
 }
 
 .internai-btn-primary:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 16px rgba(59, 130, 246, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 16px rgba(var(--ds-primary-rgb), 0.35);
 }
 
 .internai-btn-secondary {
@@ -527,8 +527,8 @@ body:has(.internai-home) {
 }
 
 .internai-btn-secondary:hover {
-  border-color: rgba(34, 211, 238, 0.3);
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.15), inset 0 -4px 12px rgba(0, 0, 0, 0.2);
+  border-color: rgba(var(--ds-accent-rgb), 0.3);
+  box-shadow: inset 0 0 0 1px rgba(var(--ds-primary-rgb), 0.15), inset 0 -4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .internai-btn-ghost {
@@ -552,16 +552,16 @@ body:has(.internai-home) {
 }
 
 .internai-progress-glow {
-  box-shadow: 0 0 6px rgba(59, 130, 246, 0.22);
+  box-shadow: 0 0 6px rgba(var(--ds-primary-rgb), 0.22);
 }
 
 @keyframes internai-cta-pulse {
   0%,
   100% {
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.22), 0 0 14px rgba(249, 115, 22, 0.1);
+    box-shadow: 0 0 20px rgba(var(--ds-primary-rgb), 0.22), 0 0 14px rgba(var(--ds-accent-rgb), 0.1);
   }
   50% {
-    box-shadow: 0 0 32px rgba(59, 130, 246, 0.32), 0 0 22px rgba(249, 115, 22, 0.16);
+    box-shadow: 0 0 32px rgba(var(--ds-primary-rgb), 0.32), 0 0 22px rgba(var(--ds-accent-rgb), 0.16);
   }
 }
 
@@ -571,7 +571,7 @@ body:has(.internai-home) {
 
 @media (prefers-reduced-motion: reduce) {
   .internai-embed-cell--interactive:hover {
-    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.22);
+    box-shadow: inset 0 0 0 1px rgba(var(--ds-primary-rgb), 0.22);
   }
   .internai-breathe,
   .internai-cta-pulse {
@@ -668,43 +668,9 @@ body:has(.internai-home) {
   animation-play-state: paused;
 }
 
-.company-marquee-mask {
-  -webkit-mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
-  mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
-}
-
-.company-marquee-track {
-  animation-name: logo-marquee-scroll;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
-}
-
-.company-marquee-mask .group:hover .company-marquee-track {
-  animation-play-state: paused;
-}
-
-/*
- * Logos keep their authentic brand colors in both appearances (by request --
- * a desaturated/inverted treatment was tried first but reads as "wrong
- * color" rather than "quiet"). Opacity alone provides the resting/hover
- * distinction so the section still feels calm at 20 logos without touching
- * each brand's actual palette.
- */
-.company-marquee-logo {
-  opacity: 0.82;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.company-marquee-logo:hover {
-  opacity: 1;
-  transform: scale(1.06);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .homepage-gradient-drift,
-  .logo-marquee-track,
-  .company-marquee-track {
+  .logo-marquee-track {
     animation: none;
   }
 
@@ -852,43 +818,6 @@ a {
   animation: float-gentle 6s ease-in-out infinite;
 }
 
-@keyframes pulse-slow {
-  0%,
-  100% {
-    opacity: 0.42;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.72;
-    transform: scale(1.08);
-  }
-}
-
-.animate-pulse-slow {
-  animation: pulse-slow 7.6s ease-in-out infinite;
-}
-
-@keyframes signal-slide {
-  0% {
-    transform: translateX(-28%);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.7;
-  }
-  85% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateX(28%);
-    opacity: 0;
-  }
-}
-
-.animate-signal-slide {
-  animation: signal-slide 5.8s ease-in-out infinite;
-}
-
 @keyframes toast-progress {
   from {
     transform: scaleX(1);
@@ -902,4 +831,11 @@ a {
   animation-name: toast-progress;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
+}
+
+/* Headings: same family, tighter and a touch heavier than body. Zero
+   specificity (:where) so any explicit font-weight / tracking utility wins. */
+:where(.internai-platform) :is(h1, h2, h3, h4) {
+  font-weight: 600;
+  letter-spacing: -0.018em;
 }

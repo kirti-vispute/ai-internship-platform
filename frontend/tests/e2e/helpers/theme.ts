@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 // Verbatim from lib/theme/palettes.json -- button accessible name is exactly
 // this label (the emoji glyph next to it is aria-hidden).
 export const PALETTES = [
+  { id: "navy", label: "Navy & Copper" },
+  { id: "burgundy", label: "Burgundy Wine" },
   { id: "ocean", label: "Ocean Blue" },
   { id: "olive", label: "Olive Green" },
   { id: "crimson", label: "Crimson Red" },

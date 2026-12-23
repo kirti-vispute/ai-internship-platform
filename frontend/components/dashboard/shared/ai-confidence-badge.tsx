@@ -56,18 +56,15 @@ export function AiConfidenceBadge({
   }
 
   return (
-    <div className={cn("rounded-lg border px-3 py-2", TIER_STYLES[tier], className)}>
+    <div className={cn("rounded-lg border px-3 py-2", TIER_STYLES[tier], className)} title={explanationTrace}>
       <div className="flex items-center gap-2 text-xs font-semibold">
         <AppIcon icon={Icon} size="xs" />
         <span>
           AI Confidence {confidenceScore}% · {validationStatus.replace(/_/g, " ")}
         </span>
       </div>
-      {explanationTrace && tier === "low" ? (
-        <p className="mt-1 text-[11px] opacity-90">{explanationTrace}</p>
-      ) : null}
       {tier === "low" ? (
-        <p className="mt-1 text-[11px] font-medium">Low confidence — treat as partial analysis only.</p>
+        <p className="mt-1 text-xs font-medium">Low confidence — treat as partial analysis only.</p>
       ) : null}
     </div>
   );

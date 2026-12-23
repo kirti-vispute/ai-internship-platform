@@ -18,8 +18,12 @@ test.describe("Sidebar: navigation", () => {
     internPage
   }) => {
     await internPage.goto("/dashboard/intern");
-    await internPage.getByRole("button", { name: "My Profile" }).click();
     const nav = internPage.getByRole("navigation", { name: "Primary" });
+    const toggles = nav.locator("button[aria-expanded]");
+    await expect(toggles.first()).toBeVisible();
+    for (let i = 0; i < (await toggles.count()); i++) {
+      if ((await toggles.nth(i).getAttribute("aria-expanded")) === "false") await toggles.nth(i).click();
+    }
     const hrefs = await nav.getByRole("link").evaluateAll((els) => els.map((el) => el.getAttribute("href")));
     expect(hrefs.length).toBeGreaterThan(15);
 
@@ -35,6 +39,7 @@ test.describe("Sidebar: navigation", () => {
     await internPage.goto("/dashboard/intern");
     await internPage.getByRole("link", { name: "Placement Hub", exact: true }).click();
     await expect(internPage).toHaveURL(/\/dashboard\/intern\/placement-hub$/);
+    await internPage.getByRole("button", { name: "Internships", exact: true }).click();
     await internPage.getByRole("link", { name: "Search Internships", exact: true }).click();
     await expect(internPage).toHaveURL(/\/dashboard\/intern\/internships\/search$/);
 
@@ -116,6 +121,7 @@ test.describe("Sidebar: active state", () => {
       "aria-current",
       "page"
     );
+    await internPage.getByRole("button", { name: "Internships", exact: true }).click();
     await internPage.getByRole("link", { name: "My Applications", exact: true }).click();
     await expect(internPage.getByRole("link", { name: "My Applications", exact: true })).toHaveAttribute(
       "aria-current",

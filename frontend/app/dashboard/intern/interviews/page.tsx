@@ -78,7 +78,6 @@ export default function InternInterviewsPage() {
           <DashboardPageHeader
             eyebrow="Intern Portal"
             title="Scheduled Interviews"
-            subtitle="Track upcoming interviews and interview room access."
           />
 
           {error && (

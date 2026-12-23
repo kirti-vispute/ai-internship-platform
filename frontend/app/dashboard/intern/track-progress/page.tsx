@@ -116,7 +116,6 @@ export default function AnalyticsCenterPage() {
       <DashboardPageHeader
         eyebrow="Intern Portal"
         title="Student Analytics Center"
-        subtitle="Every trend, timeline, and breakdown behind your placement prep, drawn from data already tracked across the platform."
       />
 
       {error && <ErrorState variant={classifyErrorMessage(error)} size="inline" description={error} onRetry={loadAnalytics} />}

@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { OTPInput } from "@/components/ui/otp-input";
@@ -14,7 +13,7 @@ import { apiRequest, ApiRequestError } from "@/lib/api-client";
 import { resolvePostLoginRedirect } from "@/lib/auth-routes";
 import { clearAuthSession, setAuthSession } from "@/lib/session";
 import { validateEmail, validateGST, validatePhone } from "@/lib/validation";
-import { AuthBrandHeader } from "@/components/brand/auth-brand-header";
+import { cn } from "@/lib/utils";
 
 type FormMode = "signup" | "login";
 export type AuthRole = "intern" | "company";
@@ -61,7 +60,7 @@ type InternLoginType = "intern1" | "intern2";
 
 const INTERN_LOGIN_PRESETS: Record<
   InternLoginType,
-  { title: string; description: string; email: string; password: string }
+  LoginPreset
 > = {
   intern1: {
     title: "Demo Intern 1",
@@ -81,7 +80,7 @@ type CompanyLoginType = "hr" | "ceo";
 
 const COMPANY_LOGIN_PRESETS: Record<
   CompanyLoginType,
-  { title: string; description: string; email: string; password: string }
+  LoginPreset
 > = {
   hr: {
     title: "Company HR",
@@ -117,22 +116,78 @@ function useCountdown(initialSeconds: number) {
   return { secondsLeft, startCountdown, canProceed: secondsLeft <= 0 };
 }
 
+type LoginPreset = { title: string; description: string; email: string; password: string };
+
+function DemoAccounts<T extends string>({
+  presets,
+  selected,
+  onSelect
+}: {
+  presets: Record<T, LoginPreset>;
+  selected: T;
+  onSelect: (type: T) => void;
+}) {
+  const active = presets[selected];
+  return (
+    <div className="rounded-2xl bg-[var(--ds-surface-raised)] p-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="font-medium text-[var(--ds-text)]">Try a demo account</p>
+        <div className="flex gap-1.5">
+          {(Object.keys(presets) as T[]).map((type) => (
+            <button
+              key={type}
+              type="button"
+              data-cursor="button"
+              aria-pressed={selected === type}
+              onClick={() => onSelect(type)}
+              className={cn(
+                "min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors",
+                selected === type
+                  ? "border-[var(--ds-primary-text)] text-[var(--ds-primary-text)]"
+                  : "border-[var(--ds-border)] text-[var(--ds-text-secondary)] hover:border-[var(--ds-border-strong)]"
+              )}
+            >
+              {presets[type].title}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-[var(--ds-muted)]">{active.description}</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+        <p className="font-mono text-[var(--ds-text-secondary)]">
+          {active.email} / {active.password || "Loading..."}
+        </p>
+        <button
+          type="button"
+          className="font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]"
+          onClick={() => onSelect(selected)}
+        >
+          Use these credentials
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export const PORTAL_LINK =
+  "font-medium text-[var(--ds-text)] underline decoration-[var(--ds-border-strong)] underline-offset-4 transition-colors hover:decoration-[var(--ds-lamp)]";
+
 function AuthPortalLinks({ role }: { role: AuthRole }) {
   return (
-    <div className="mt-6 space-y-2 border-t border-[var(--ds-border)] pt-4 text-xs">
-      <p className="ds-label">Other portals</p>
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
+    <div className="mt-7 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-sm">
+      <p className="text-[var(--ds-muted)]">Other portals</p>
+      <div className="flex flex-wrap gap-x-5 gap-y-1">
         {role !== "intern" && (
-          <Link href="/auth/intern" className="font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]" data-cursor="link">
+          <Link href="/auth/intern" className={PORTAL_LINK} data-cursor="link">
             Intern login
           </Link>
         )}
         {role !== "company" && (
-          <Link href="/auth/company" className="font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]" data-cursor="link">
+          <Link href="/auth/company" className={PORTAL_LINK} data-cursor="link">
             Company login
           </Link>
         )}
-        <Link href="/auth/admin" className="font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]" data-cursor="link">
+        <Link href="/auth/admin" className={PORTAL_LINK} data-cursor="link">
           Admin login
         </Link>
       </div>
@@ -150,15 +205,21 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpSending, setOtpSending] = useState(false);
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [displayedOtp, setDisplayedOtp] = useState<string | null>(null);
-  const { secondsLeft: otpResendSeconds, startCountdown: startOtpResendCountdown, canProceed: canResendOtp } =
-    useCountdown(0);
+  const {
+    secondsLeft: otpResendSeconds,
+    startCountdown: startOtpResendCountdown,
+    canProceed: canResendOtp
+  } = useCountdown(0);
   const [resetOtpMode, setResetOtpMode] = useState(false);
   const [resetOtpSent, setResetOtpSent] = useState(false);
   const [resetOtp, setResetOtp] = useState("");
@@ -203,20 +264,26 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
   const handleSendInternOtp = useCallback(
     async (isResend = false) => {
       if (!validateEmail(internData.email)) {
-        setFeedback({ type: "error", message: "Enter a valid email before sending OTP." });
+        setFeedback({
+          type: "error",
+          message: "Enter a valid email before sending OTP."
+        });
         return;
       }
 
       try {
         setOtpSending(true);
         setFeedback(null);
-        const response = await apiRequest<{ message: string; retryAfterSeconds?: number; otp?: string }>(
-          "/api/auth/intern/send-otp",
-          {
-            method: "POST",
-            body: JSON.stringify({ email: internData.email.trim().toLowerCase() })
-          }
-        );
+        const response = await apiRequest<{
+          message: string;
+          retryAfterSeconds?: number;
+          otp?: string;
+        }>("/api/auth/intern/send-otp", {
+          method: "POST",
+          body: JSON.stringify({
+            email: internData.email.trim().toLowerCase()
+          })
+        });
         setOtpSent(true);
         setOtpVerified(false);
         setOtp("");
@@ -244,20 +311,32 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
         return;
       }
       if (!validateEmail(internData.email)) {
-        setFeedback({ type: "error", message: "Enter a valid email before verifying OTP." });
+        setFeedback({
+          type: "error",
+          message: "Enter a valid email before verifying OTP."
+        });
         return;
       }
 
       try {
         setOtpVerifying(true);
         setFeedback(null);
-        const response = await apiRequest<{ message: string; verified?: boolean }>("/api/auth/intern/verify-otp", {
+        const response = await apiRequest<{
+          message: string;
+          verified?: boolean;
+        }>("/api/auth/intern/verify-otp", {
           method: "POST",
-          body: JSON.stringify({ email: internData.email.trim().toLowerCase(), otp: otpCode })
+          body: JSON.stringify({
+            email: internData.email.trim().toLowerCase(),
+            otp: otpCode
+          })
         });
         setOtpVerified(true);
         setDisplayedOtp(null);
-        setFeedback({ type: "success", message: response.message || "Email verified. Complete signup now." });
+        setFeedback({
+          type: "success",
+          message: response.message || "Email verified. Complete signup now."
+        });
       } catch (error) {
         setOtpVerified(false);
         setFeedback({ type: "error", message: (error as Error).message });
@@ -278,18 +357,20 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
       try {
         setResetOtpSending(true);
         setFeedback(null);
-        const response = await apiRequest<{ message: string; retryAfterSeconds?: number; otp?: string }>(
-          "/api/auth/password/send-otp",
-          {
-            method: "POST",
-            body: JSON.stringify({ email: loginData.email.trim().toLowerCase() })
-          }
-        );
+        const response = await apiRequest<{
+          message: string;
+          retryAfterSeconds?: number;
+          otp?: string;
+        }>("/api/auth/password/send-otp", {
+          method: "POST",
+          body: JSON.stringify({ email: loginData.email.trim().toLowerCase() })
+        });
         setResetOtpSent(true);
         setResetOtp("");
         setResetDisplayedOtp(response.otp ?? null);
         startResetResendCountdown(response.retryAfterSeconds ?? OTP_RESEND_DEFAULT_SECONDS);
-        const message = response.message || (isResend ? "New password reset OTP generated." : "Password reset OTP generated.");
+        const message =
+          response.message || (isResend ? "New password reset OTP generated." : "Password reset OTP generated.");
         setFeedback({ type: "success", message });
       } catch (error) {
         if (error instanceof ApiRequestError && error.details?.retryAfterSeconds) {
@@ -313,7 +394,10 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
       return;
     }
     if (newPassword.length < 8) {
-      setFeedback({ type: "error", message: "Password must be at least 8 characters." });
+      setFeedback({
+        type: "error",
+        message: "Password must be at least 8 characters."
+      });
       return;
     }
 
@@ -328,7 +412,10 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
           newPassword
         })
       });
-      setFeedback({ type: "success", message: "Password reset successful. You can now log in." });
+      setFeedback({
+        type: "success",
+        message: "Password reset successful. You can now log in."
+      });
       setResetOtpMode(false);
       setResetOtpSent(false);
       setResetOtp("");
@@ -341,14 +428,12 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
     }
   }, [loginData.email, newPassword, resetOtp]);
 
-  const roleTitle = useMemo(() => (role === "intern" ? "Intern Access" : "Company Access"), [role]);
-  const roleCopy = useMemo(
-    () =>
-      role === "intern"
-        ? "Sign up or log in as an intern to manage your profile, resume, and applications."
-        : "Sign up or log in as a company to post internships and manage applicants.",
-    [role]
-  );
+  const roleTitle =
+    mode === "login" ? "Welcome back" : role === "intern" ? "Create your intern account" : "Create your company account";
+  const roleCopy =
+    role === "intern"
+      ? "Your profile, resume and applications in one place."
+      : "Post internships and manage applicants in one place.";
 
   const setModeWithReset = useCallback((nextMode: FormMode) => {
     setMode(nextMode);
@@ -408,7 +493,8 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
     if (!companyData.contactName.trim()) nextErrors.contactName = "Contact person is required";
     if (!validatePhone(companyData.phone)) nextErrors.phone = "Enter a valid 10-digit mobile number";
     if (companyData.password.length < 8) nextErrors.companyPassword = "Password must be at least 8 characters";
-    if (companyData.password !== companyData.confirmPassword) nextErrors.companyConfirmPassword = "Passwords do not match";
+    if (companyData.password !== companyData.confirmPassword)
+      nextErrors.companyConfirmPassword = "Passwords do not match";
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -466,21 +552,26 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
 
         if (role === "intern") {
           if (!otpVerified) {
-            setFeedback({ type: "error", message: "Please verify OTP before creating your account." });
+            setFeedback({
+              type: "error",
+              message: "Please verify OTP before creating your account."
+            });
             return;
           }
-          const response = await apiRequest<{ message: string; token: string; refreshToken?: string; role: AuthRole }>(
-            "/api/auth/intern/signup",
-            {
-              method: "POST",
-              body: JSON.stringify({
-                fullName: internData.fullName,
-                email: internData.email,
-                mobile: internData.mobile,
-                password: internData.password
-              })
-            }
-          );
+          const response = await apiRequest<{
+            message: string;
+            token: string;
+            refreshToken?: string;
+            role: AuthRole;
+          }>("/api/auth/intern/signup", {
+            method: "POST",
+            body: JSON.stringify({
+              fullName: internData.fullName,
+              email: internData.email,
+              mobile: internData.mobile,
+              password: internData.password
+            })
+          });
 
           setAuthSession(response.role, response.token, {
             refreshToken: response.refreshToken,
@@ -530,54 +621,38 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
   );
 
   return (
-    <Card className="animate-reveal">
-      <AuthBrandHeader />
-      <div className="mb-6">
-        <h1 className="ds-h1">{roleTitle}</h1>
-        <p className="mt-2 text-sm text-[var(--ds-text-secondary)]">{roleCopy}</p>
+    <div>
+      <h1 className="text-balance text-[1.75rem] font-medium leading-tight tracking-[-0.03em] text-[var(--ds-text)] sm:text-[2rem]">
+        {roleTitle}
+      </h1>
+      <p className="mt-2 text-pretty text-[0.95rem] text-[var(--ds-text-secondary)]">{roleCopy}</p>
+      <div className="relative my-6 grid grid-cols-2 rounded-full bg-[var(--ds-surface-raised)] p-1 ring-1 ring-inset ring-[var(--ds-border)]">
+        <span
+          aria-hidden
+          className={cn(
+            "auth-switch-thumb absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[var(--ds-primary)] shadow-md",
+            mode === "login" && "translate-x-full"
+          )}
+        />
+        {(["signup", "login"] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => {
+              setModeWithReset(tab);
+              if (tab === "login" && role === "intern") applyInternLoginPreset(internLoginType);
+            }}
+            data-cursor="button"
+            aria-pressed={mode === tab}
+            className={cn(
+              "relative h-11 rounded-full text-sm font-semibold transition-colors duration-200",
+              mode === tab ? "text-[var(--ds-on-primary)]" : "text-[var(--ds-text-secondary)] hover:text-[var(--ds-text)]"
+            )}
+          >
+            {tab === "signup" ? "Signup" : "Login"}
+          </button>
+        ))}
       </div>
-      <div className="mb-4 grid grid-cols-2 rounded-xl bg-[var(--ds-surface)] p-1">
-        <button
-          type="button"
-          onClick={() => setModeWithReset("signup")}
-          data-cursor="button"
-          aria-pressed={mode === "signup"}
-          className={`rounded-lg px-3 py-2 text-sm font-semibold transition-all duration-200 ${
-            mode === "signup"
-              ? "bg-[var(--ds-card)] text-[var(--ds-text)] shadow-soft"
-              : "text-[var(--ds-muted)] hover:text-[var(--ds-text-secondary)]"
-          }`}
-        >
-          Signup
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setModeWithReset("login");
-            if (role === "intern") applyInternLoginPreset(internLoginType);
-          }}
-          data-cursor="button"
-          aria-pressed={mode === "login"}
-          className={`rounded-lg px-3 py-2 text-sm font-semibold transition-all duration-200 ${
-            mode === "login"
-              ? "bg-[var(--ds-card)] text-[var(--ds-text)] shadow-soft"
-              : "text-[var(--ds-muted)] hover:text-[var(--ds-text-secondary)]"
-          }`}
-        >
-          Login
-        </button>
-      </div>
-
-      <p className="ds-caption mb-4">
-        {role === "intern" ? "Looking for company access?" : "Looking for intern access?"}{" "}
-        <Link
-          href={role === "intern" ? "/auth/company" : "/auth/intern"}
-          className="font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]"
-          data-cursor="link"
-        >
-          Switch to {role === "intern" ? "Company" : "Intern"}
-        </Link>
-      </p>
 
       {feedback && <Alert type={feedback.type} message={feedback.message} />}
 
@@ -587,104 +662,7 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
           errors. Our validators cover every field, so they stay the single
           source of truth. */}
       {mode === "login" ? (
-        <form className="mt-5 space-y-4" onSubmit={handleLoginSubmit} noValidate>
-          {role === "intern" && (
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ds-muted)]">
-                Demo account
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {(Object.keys(INTERN_LOGIN_PRESETS) as InternLoginType[]).map((type) => {
-                  const preset = INTERN_LOGIN_PRESETS[type];
-                  const active = internLoginType === type;
-                  return (
-                    <button
-                      key={type}
-                      type="button"
-                      data-cursor="button"
-                      aria-pressed={active}
-                      onClick={() => applyInternLoginPreset(type)}
-                      className={`rounded-xl border px-3 py-3 text-left transition ${
-                        active
-                          ? "border-[var(--ds-primary)] bg-[var(--ds-info-bg)] shadow-soft"
-                          : "border-[var(--ds-border)] bg-[var(--ds-card)] hover:border-[var(--ds-border-strong)]"
-                      }`}
-                    >
-                      <p className="text-sm font-bold text-[var(--ds-text)]">{preset.title}</p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[var(--ds-muted)]">{preset.description}</p>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="rounded-xl border border-dashed border-[var(--ds-border)] bg-[var(--ds-surface)] px-3 py-2.5 text-xs text-[var(--ds-text-secondary)]">
-                <p className="font-semibold text-[var(--ds-text)]">Demo credentials</p>
-                <p className="mt-1">
-                  Email: <span className="font-mono">{INTERN_LOGIN_PRESETS[internLoginType].email}</span>
-                </p>
-                <p>
-                  Password: <span className="font-mono">{INTERN_LOGIN_PRESETS[internLoginType].password}</span>
-                </p>
-                <button
-                  type="button"
-                  className="mt-2 font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]"
-                  onClick={() => applyInternLoginPreset(internLoginType)}
-                >
-                  Use these credentials
-                </button>
-              </div>
-            </div>
-          )}
-          {role === "company" && (
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ds-muted)]">
-                Company account type
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {(Object.keys(COMPANY_LOGIN_PRESETS) as CompanyLoginType[]).map((type) => {
-                  const preset = COMPANY_LOGIN_PRESETS[type];
-                  const active = companyLoginType === type;
-                  return (
-                    <button
-                      key={type}
-                      type="button"
-                      data-cursor="button"
-                      aria-pressed={active}
-                      onClick={() => applyCompanyLoginPreset(type)}
-                      className={`rounded-xl border px-3 py-3 text-left transition ${
-                        active
-                          ? "border-[var(--ds-primary)] bg-[var(--ds-info-bg)] shadow-soft"
-                          : "border-[var(--ds-border)] bg-[var(--ds-card)] hover:border-[var(--ds-border-strong)]"
-                      }`}
-                    >
-                      <p className="text-sm font-bold text-[var(--ds-text)]">{preset.title}</p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[var(--ds-muted)]">{preset.description}</p>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="rounded-xl border border-dashed border-[var(--ds-border)] bg-[var(--ds-surface)] px-3 py-2.5 text-xs text-[var(--ds-text-secondary)]">
-                <p className="font-semibold text-[var(--ds-text)]">Demo credentials</p>
-                <p className="mt-1">
-                  Email: <span className="font-mono">{COMPANY_LOGIN_PRESETS[companyLoginType].email}</span>
-                </p>
-                <p>
-                  Password:{" "}
-                  <span className="font-mono">
-                    {companyLoginType === "hr"
-                      ? hrDemoPassword || "Loading..."
-                      : COMPANY_LOGIN_PRESETS[companyLoginType].password}
-                  </span>
-                </p>
-                <button
-                  type="button"
-                  className="mt-2 font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]"
-                  onClick={() => applyCompanyLoginPreset(companyLoginType)}
-                >
-                  Use these credentials
-                </button>
-              </div>
-            </div>
-          )}
+        <form key="login" className="ds-animate-in space-y-4" onSubmit={handleLoginSubmit} noValidate>
           <Input
             label="Email"
             type="email"
@@ -698,7 +676,12 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
             type={showPassword ? "text" : "password"}
             placeholder="Enter your password"
             value={loginData.password}
-            onChange={(event) => setLoginData((prev) => ({ ...prev, password: event.target.value }))}
+            onChange={(event) =>
+              setLoginData((prev) => ({
+                ...prev,
+                password: event.target.value
+              }))
+            }
             error={errors.loginPassword}
           />
           <div className="flex items-center justify-between text-sm">
@@ -723,9 +706,14 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
             </button>
           </div>
           {resetOtpMode && (
-            <div id="reset-password-panel" className="space-y-2 rounded-xl border border-[var(--ds-border)] p-3">
+            <div id="reset-password-panel" className="space-y-3 rounded-2xl bg-[var(--ds-surface-raised)] p-4">
               {!resetOtpSent ? (
-                <Button type="button" size="sm" disabled={resetOtpSending} onClick={() => handleSendPasswordResetOtp(false)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={resetOtpSending}
+                  onClick={() => handleSendPasswordResetOtp(false)}
+                >
                   {resetOtpSending ? (
                     <span className="inline-flex items-center gap-2">
                       <LoadingSpinner /> Sending OTP
@@ -781,127 +769,168 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
               )}
             </div>
           )}
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" size="lg" className="w-full !rounded-full" disabled={isLoading}>
             {isLoading ? (
               <span className="inline-flex items-center gap-2">
                 <LoadingSpinner /> Logging in
               </span>
-            ) : role === "company" ? (
-              `Login as ${COMPANY_LOGIN_PRESETS[companyLoginType].title}`
             ) : (
-              `Login as ${INTERN_LOGIN_PRESETS[internLoginType].title}`
+              "Log in"
             )}
           </Button>
+          {role === "intern" ? (
+            <DemoAccounts presets={INTERN_LOGIN_PRESETS} selected={internLoginType} onSelect={applyInternLoginPreset} />
+          ) : (
+            <DemoAccounts
+              presets={{ ...COMPANY_LOGIN_PRESETS, hr: { ...COMPANY_LOGIN_PRESETS.hr, password: hrDemoPassword } }}
+              selected={companyLoginType}
+              onSelect={applyCompanyLoginPreset}
+            />
+          )}
         </form>
       ) : (
-        <form className="mt-5 space-y-4" onSubmit={handleSignupSubmit} noValidate>
+        <form key="signup" className="ds-animate-in space-y-4" onSubmit={handleSignupSubmit} noValidate>
           {role === "intern" ? (
             <>
-              <Input
-                label="Full Name"
-                placeholder="Enter full name"
-                value={internData.fullName}
-                onChange={(event) => setInternData((prev) => ({ ...prev, fullName: event.target.value }))}
-                error={errors.fullName}
-              />
-              <Input
-                label="Email"
-                type="email"
-                placeholder="name@example.com"
-                value={internData.email}
-                onChange={(event) => setInternData((prev) => ({ ...prev, email: event.target.value }))}
-                error={errors.email}
-              />
-              <Input
-                label="Mobile"
-                placeholder="10-digit mobile number"
-                value={internData.mobile}
-                onChange={(event) => setInternData((prev) => ({ ...prev, mobile: event.target.value.replace(/\D/g, "") }))}
-                error={errors.mobile}
-              />
-              <Input
-                label="Password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Create password"
-                value={internData.password}
-                onChange={(event) => setInternData((prev) => ({ ...prev, password: event.target.value }))}
-                error={errors.password}
-              />
-              <Input
-                label="Confirm Password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Confirm password"
-                value={internData.confirmPassword}
-                onChange={(event) => setInternData((prev) => ({ ...prev, confirmPassword: event.target.value }))}
-                error={errors.confirmPassword}
-              />
-              <div className="rounded-xl border border-[var(--ds-border)] p-3">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--ds-muted)]">Email Verification OTP</p>
-                {!otpSent ? (
-                  <Button type="button" size="sm" disabled={otpSending} onClick={() => handleSendInternOtp(false)}>
-                    {otpSending ? (
-                      <span className="inline-flex items-center gap-2">
-                        <LoadingSpinner /> Sending OTP
-                      </span>
-                    ) : (
-                      "Send OTP"
-                    )}
-                  </Button>
-                ) : (
-                  <div className="space-y-3">
-                    {displayedOtp && (
-                      <p className="rounded-lg bg-[var(--ds-surface-raised)] px-3 py-2 text-sm font-semibold tracking-widest text-[var(--ds-text)]">
-                        Your OTP: <span className="font-mono">{displayedOtp}</span>
-                      </p>
-                    )}
-                    <OTPInput
-                      value={otp}
-                      onChange={setOtp}
-                      disabled={otpVerified || otpVerifying}
-                      onComplete={(code) => {
-                        if (!otpVerified && !otpVerifying) {
-                          void handleVerifyInternOtp(code);
-                        }
-                      }}
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  label="Full Name"
+                  placeholder="Enter full name"
+                  value={internData.fullName}
+                  onChange={(event) =>
+                    setInternData((prev) => ({
+                      ...prev,
+                      fullName: event.target.value
+                    }))
+                  }
+                  error={errors.fullName}
+                />
+                <Input
+                  label="Mobile"
+                  placeholder="10-digit mobile number"
+                  value={internData.mobile}
+                  onChange={(event) =>
+                    setInternData((prev) => ({
+                      ...prev,
+                      mobile: event.target.value.replace(/\D/g, "")
+                    }))
+                  }
+                  error={errors.mobile}
+                />
+                <div className="sm:col-span-2">
+                  <Input
+                    label="Email"
+                    type="email"
+                    placeholder="name@example.com"
+                    value={internData.email}
+                    onChange={(event) =>
+                      setInternData((prev) => ({
+                        ...prev,
+                        email: event.target.value
+                      }))
+                    }
+                    error={errors.email}
+                  />
+                </div>
+                <Input
+                  label="Password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Create password"
+                  value={internData.password}
+                  onChange={(event) =>
+                    setInternData((prev) => ({
+                      ...prev,
+                      password: event.target.value
+                    }))
+                  }
+                  error={errors.password}
+                />
+                <Input
+                  label="Confirm Password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Confirm password"
+                  value={internData.confirmPassword}
+                  onChange={(event) =>
+                    setInternData((prev) => ({
+                      ...prev,
+                      confirmPassword: event.target.value
+                    }))
+                  }
+                  error={errors.confirmPassword}
+                />
+                <div
+                  className={cn(
+                    "rounded-2xl bg-[var(--ds-surface-raised)] p-4 sm:col-span-2",
+                    !otpSent && "flex flex-wrap items-center justify-between gap-3"
+                  )}
+                >
+                  <p className={cn("text-sm font-medium text-[var(--ds-text)]", otpSent && "mb-3")}>Email Verification OTP</p>
+                  {!otpSent ? (
+                    <Button type="button" size="sm" disabled={otpSending} onClick={() => handleSendInternOtp(false)}>
+                      {otpSending ? (
+                        <span className="inline-flex items-center gap-2">
+                          <LoadingSpinner /> Sending OTP
+                        </span>
+                      ) : (
+                        "Send OTP"
+                      )}
+                    </Button>
+                  ) : (
+                    <div className="space-y-3">
+                      {displayedOtp && (
+                        <p className="rounded-lg bg-[var(--ds-surface-raised)] px-3 py-2 text-sm font-semibold tracking-widest text-[var(--ds-text)]">
+                          Your OTP: <span className="font-mono">{displayedOtp}</span>
+                        </p>
+                      )}
+                      <OTPInput
+                        value={otp}
+                        onChange={setOtp}
                         disabled={otpVerified || otpVerifying}
-                        onClick={() => handleVerifyInternOtp()}
-                      >
-                        {otpVerifying ? (
-                          <span className="inline-flex items-center gap-2">
-                            <LoadingSpinner /> Verifying
-                          </span>
-                        ) : otpVerified ? (
-                          "OTP Verified"
-                        ) : (
-                          "Verify OTP"
-                        )}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        disabled={otpVerified || !canResendOtp || otpSending}
-                        onClick={() => handleSendInternOtp(true)}
-                      >
-                        {canResendOtp
-                          ? otpSending
-                            ? "Resending..."
-                            : "Resend OTP"
-                          : `Resend in ${otpResendSeconds}s`}
-                      </Button>
+                        onComplete={(code) => {
+                          if (!otpVerified && !otpVerifying) {
+                            void handleVerifyInternOtp(code);
+                          }
+                        }}
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={otpVerified || otpVerifying}
+                          onClick={() => handleVerifyInternOtp()}
+                        >
+                          {otpVerifying ? (
+                            <span className="inline-flex items-center gap-2">
+                              <LoadingSpinner /> Verifying
+                            </span>
+                          ) : otpVerified ? (
+                            "OTP Verified"
+                          ) : (
+                            "Verify OTP"
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={otpVerified || !canResendOtp || otpSending}
+                          onClick={() => handleSendInternOtp(true)}
+                        >
+                          {canResendOtp
+                            ? otpSending
+                              ? "Resending..."
+                              : "Resend OTP"
+                            : `Resend in ${otpResendSeconds}s`}
+                        </Button>
+                      </div>
+                      {otpVerified && (
+                        <p className="text-xs font-medium text-[var(--ds-success)]">
+                          Email verified. You can create your account now.
+                        </p>
+                      )}
                     </div>
-                    {otpVerified && (
-                      <p className="text-xs font-medium text-[var(--ds-success)]">
-                        Email verified. You can create your account now.
-                      </p>
-                    )}
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <button
@@ -914,62 +943,101 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
                   {showPassword ? "Hide Password" : "Show Password"}
                 </button>
               </div>
-              <PasswordStrength password={internData.password} />
+              {internData.password && <PasswordStrength password={internData.password} />}
             </>
           ) : (
             <>
-              <Input
-                label="Company Name"
-                placeholder="Enter company name"
-                value={companyData.companyName}
-                onChange={(event) => setCompanyData((prev) => ({ ...prev, companyName: event.target.value }))}
-                error={errors.companyName}
-              />
-              <Input
-                label="Official Email"
-                type="email"
-                placeholder="hr@company.com"
-                value={companyData.companyEmail}
-                onChange={(event) => setCompanyData((prev) => ({ ...prev, companyEmail: event.target.value }))}
-                error={errors.companyEmail}
-              />
-              <Input
-                label="GSTIN"
-                placeholder="22AAAAA0000A1Z5"
-                value={companyData.gst}
-                onChange={(event) => setCompanyData((prev) => ({ ...prev, gst: event.target.value.toUpperCase() }))}
-                error={errors.gst}
-              />
-              <Input
-                label="Contact Person"
-                placeholder="Hiring manager name"
-                value={companyData.contactName}
-                onChange={(event) => setCompanyData((prev) => ({ ...prev, contactName: event.target.value }))}
-                error={errors.contactName}
-              />
-              <Input
-                label="Phone"
-                placeholder="10-digit mobile number"
-                value={companyData.phone}
-                onChange={(event) => setCompanyData((prev) => ({ ...prev, phone: event.target.value.replace(/\D/g, "") }))}
-                error={errors.phone}
-              />
-              <Input
-                label="Password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Create password"
-                value={companyData.password}
-                onChange={(event) => setCompanyData((prev) => ({ ...prev, password: event.target.value }))}
-                error={errors.companyPassword}
-              />
-              <Input
-                label="Confirm Password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Confirm password"
-                value={companyData.confirmPassword}
-                onChange={(event) => setCompanyData((prev) => ({ ...prev, confirmPassword: event.target.value }))}
-                error={errors.companyConfirmPassword}
-              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  label="Company Name"
+                  placeholder="Enter company name"
+                  value={companyData.companyName}
+                  onChange={(event) =>
+                    setCompanyData((prev) => ({
+                      ...prev,
+                      companyName: event.target.value
+                    }))
+                  }
+                  error={errors.companyName}
+                />
+                <Input
+                  label="GSTIN"
+                  placeholder="22AAAAA0000A1Z5"
+                  value={companyData.gst}
+                  onChange={(event) =>
+                    setCompanyData((prev) => ({
+                      ...prev,
+                      gst: event.target.value.toUpperCase()
+                    }))
+                  }
+                  error={errors.gst}
+                />
+                <div className="sm:col-span-2">
+                  <Input
+                    label="Official Email"
+                    type="email"
+                    placeholder="hr@company.com"
+                    value={companyData.companyEmail}
+                    onChange={(event) =>
+                      setCompanyData((prev) => ({
+                        ...prev,
+                        companyEmail: event.target.value
+                      }))
+                    }
+                    error={errors.companyEmail}
+                  />
+                </div>
+                <Input
+                  label="Contact Person"
+                  placeholder="Hiring manager name"
+                  value={companyData.contactName}
+                  onChange={(event) =>
+                    setCompanyData((prev) => ({
+                      ...prev,
+                      contactName: event.target.value
+                    }))
+                  }
+                  error={errors.contactName}
+                />
+                <Input
+                  label="Phone"
+                  placeholder="10-digit mobile number"
+                  value={companyData.phone}
+                  onChange={(event) =>
+                    setCompanyData((prev) => ({
+                      ...prev,
+                      phone: event.target.value.replace(/\D/g, "")
+                    }))
+                  }
+                  error={errors.phone}
+                />
+                <Input
+                  label="Password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Create password"
+                  value={companyData.password}
+                  onChange={(event) =>
+                    setCompanyData((prev) => ({
+                      ...prev,
+                      password: event.target.value
+                    }))
+                  }
+                  error={errors.companyPassword}
+                />
+                <Input
+                  label="Confirm Password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Confirm password"
+                  value={companyData.confirmPassword}
+                  onChange={(event) =>
+                    setCompanyData((prev) => ({
+                      ...prev,
+                      confirmPassword: event.target.value
+                    }))
+                  }
+                  error={errors.companyConfirmPassword}
+                />
+              </div>
               <div className="flex items-center justify-between text-sm">
                 <button
                   type="button"
@@ -981,15 +1049,15 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
                   {showPassword ? "Hide Password" : "Show Password"}
                 </button>
               </div>
-              <PasswordStrength password={companyData.password} />
+              {companyData.password && <PasswordStrength password={companyData.password} />}
 
-              <p className="rounded-xl border border-[var(--ds-warning)]/40 bg-[var(--ds-warning-bg)] px-3 py-2 text-xs text-[var(--ds-warning)]">
+              <p className="text-xs text-[var(--ds-muted)]">
                 Verification info: Company accounts are reviewed before posting internships.
               </p>
             </>
           )}
 
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" size="lg" className="w-full !rounded-full" disabled={isLoading}>
             {isLoading ? (
               <span className="inline-flex items-center gap-2">
                 <LoadingSpinner /> Creating account
@@ -1004,7 +1072,6 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
       )}
 
       <AuthPortalLinks role={role} />
-    </Card>
+    </div>
   );
 }
-

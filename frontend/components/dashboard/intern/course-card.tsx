@@ -8,16 +8,16 @@ import type { CourseRecommendation } from "@/lib/skill-course-recommendations";
 import { cn } from "@/lib/utils";
 
 const PROVIDER_ACCENT: Record<string, string> = {
-  "Kaggle Learn":        "bg-[var(--ds-chart-1)]/10 text-[var(--ds-chart-1)]",
-  "freeCodeCamp":        "bg-[var(--ds-chart-2)]/10 text-[var(--ds-chart-2)]",
-  "NPTEL":               "bg-[var(--ds-chart-3)]/10 text-[var(--ds-chart-3)]",
-  "Microsoft Learn":     "bg-[var(--ds-chart-4)]/10 text-[var(--ds-chart-4)]",
-  "Google Learn":        "bg-[var(--ds-chart-5)]/10 text-[var(--ds-chart-5)]",
-  "DeepLearning.AI":     "bg-[var(--ds-chart-6)]/10 text-[var(--ds-chart-6)]",
-  "Coursera":            "bg-[var(--ds-chart-1)]/10 text-[var(--ds-chart-1)]",
-  "MIT OpenCourseWare":  "bg-[var(--ds-chart-2)]/10 text-[var(--ds-chart-2)]",
-  "Harvard Online Learning": "bg-[var(--ds-chart-3)]/10 text-[var(--ds-chart-3)]",
-  "Cisco Skills For All":"bg-[var(--ds-chart-4)]/10 text-[var(--ds-chart-4)]",
+  "Kaggle Learn":        "bg-[color:color-mix(in_srgb,var(--ds-chart-1)_10%,transparent)] text-[var(--ds-chart-1)]",
+  "freeCodeCamp":        "bg-[color:color-mix(in_srgb,var(--ds-chart-2)_10%,transparent)] text-[var(--ds-chart-2)]",
+  "NPTEL":               "bg-[color:color-mix(in_srgb,var(--ds-chart-3)_10%,transparent)] text-[var(--ds-chart-3)]",
+  "Microsoft Learn":     "bg-[color:color-mix(in_srgb,var(--ds-chart-4)_10%,transparent)] text-[var(--ds-chart-4)]",
+  "Google Learn":        "bg-[color:color-mix(in_srgb,var(--ds-chart-5)_10%,transparent)] text-[var(--ds-chart-5)]",
+  "DeepLearning.AI":     "bg-[color:color-mix(in_srgb,var(--ds-chart-6)_10%,transparent)] text-[var(--ds-chart-6)]",
+  "Coursera":            "bg-[color:color-mix(in_srgb,var(--ds-chart-1)_10%,transparent)] text-[var(--ds-chart-1)]",
+  "MIT OpenCourseWare":  "bg-[color:color-mix(in_srgb,var(--ds-chart-2)_10%,transparent)] text-[var(--ds-chart-2)]",
+  "Harvard Online Learning": "bg-[color:color-mix(in_srgb,var(--ds-chart-3)_10%,transparent)] text-[var(--ds-chart-3)]",
+  "Cisco Skills For All":"bg-[color:color-mix(in_srgb,var(--ds-chart-4)_10%,transparent)] text-[var(--ds-chart-4)]",
 };
 
 const LEVEL_DOT: Record<string, string> = {
@@ -125,8 +125,8 @@ export function CourseCard({ course, showSkillTag = true }: Props) {
           className={cn(
             "flex items-center justify-center rounded-xl border p-2 text-xs transition active:scale-[0.97]",
             saved
-              ? "border-[var(--ds-primary)] bg-[var(--ds-info-bg)] text-[var(--ds-primary-text)]"
-              : "border-[var(--ds-border)] bg-[var(--ds-card)] text-[var(--ds-muted)] hover:border-[var(--ds-primary)] hover:bg-[var(--ds-info-bg)] hover:text-[var(--ds-primary-text)]"
+              ? "border-[var(--ds-primary)] bg-[rgba(var(--ds-primary-rgb),0.1)] text-[var(--ds-primary-text)]"
+              : "border-[var(--ds-border)] bg-[var(--ds-card)] text-[var(--ds-muted)] hover:border-[var(--ds-primary)] hover:bg-[rgba(var(--ds-primary-rgb),0.1)] hover:text-[var(--ds-primary-text)]"
           )}
         >
           <AppIcon icon={saved ? BookmarkCheck : Bookmark} size="xs" />

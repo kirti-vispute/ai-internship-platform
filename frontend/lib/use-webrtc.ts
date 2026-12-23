@@ -22,6 +22,10 @@ const ICE_SERVERS: RTCIceServer[] = [
 
 const QUALITY_POLL_MS = 3000;
 
+// Looked up by the receiver's kind: a sender with no track yet (no camera, or
+// after a share stopped) has no kind of its own.
+const videoTransceiverOf = (pc: RTCPeerConnection) => pc.getTransceivers().find((item) => item.receiver.track.kind === "video");
+
 export type ConnectionQuality = "unknown" | "good" | "fair" | "poor";
 
 export type MeshPeer = {
@@ -101,6 +105,13 @@ export function useInterviewMesh({ enabled, onSignal, preferredAudioDeviceId, pr
       localVideoRef.current.srcObject = stream;
     }
   }, []);
+
+  // The lobby and the room each mount their own <video>, so re-attach the preview whenever it changes.
+  useEffect(() => {
+    const video = localVideoRef.current;
+    const stream = screenStreamRef.current || localStreamRef.current;
+    if (video && stream && video.srcObject !== stream) video.srcObject = stream;
+  });
 
   const patchPeer = useCallback((socketId: string, patch: Partial<MeshPeer>) => {
     setPeers((prev) => prev.map((peer) => (peer.socketId === socketId ? { ...peer, ...patch } : peer)));
@@ -201,10 +212,12 @@ export function useInterviewMesh({ enabled, onSignal, preferredAudioDeviceId, pr
         }
       };
 
+      // Built here rather than taken from event.streams, which is empty for a
+      // screen shared by someone who joined without a camera.
+      const remoteStream = new MediaStream();
       pc.ontrack = (event) => {
-        const [stream] = event.streams;
-        if (!stream) return;
-        patchPeer(member.socketId, { stream });
+        remoteStream.addTrack(event.track);
+        patchPeer(member.socketId, { stream: new MediaStream(remoteStream.getTracks()) });
       };
 
       pc.onconnectionstatechange = () => {
@@ -228,6 +241,8 @@ export function useInterviewMesh({ enabled, onSignal, preferredAudioDeviceId, pr
       if (audioTrack) pc.addTrack(audioTrack, localStreamRef.current!);
       const videoTrack = getOutgoingVideoTrack();
       if (videoTrack) pc.addTrack(videoTrack, localStreamRef.current || new MediaStream([videoTrack]));
+      // The offer always carries a video line, so either side can share a screen later without renegotiating.
+      else if (isInitiator) pc.addTransceiver("video", { direction: "sendrecv" });
 
       peerRuntimesRef.current.set(member.socketId, runtime);
       setPeers((prev) => {
@@ -348,6 +363,13 @@ export function useInterviewMesh({ enabled, onSignal, preferredAudioDeviceId, pr
         if (runtime.makingOffer) return;
         await runtime.pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
         await flushIceQueue(runtime);
+        // Answer "sendrecv" even with nothing to send yet, for the same reason.
+        const video = videoTransceiverOf(runtime.pc);
+        if (video) {
+          video.direction = "sendrecv";
+          const track = getOutgoingVideoTrack();
+          if (track && video.sender.track !== track) await video.sender.replaceTrack(track);
+        }
         const answer = await runtime.pc.createAnswer();
         await runtime.pc.setLocalDescription(answer);
         onSignalRef.current(fromSocketId, { type: "answer", sdp: answer });
@@ -372,7 +394,7 @@ export function useInterviewMesh({ enabled, onSignal, preferredAudioDeviceId, pr
         }
       }
     },
-    [createPeerConnection, flushIceQueue]
+    [createPeerConnection, flushIceQueue, getOutgoingVideoTrack]
   );
 
   const startLocalMedia = useCallback(
@@ -488,21 +510,10 @@ export function useInterviewMesh({ enabled, onSignal, preferredAudioDeviceId, pr
     return next;
   }
 
+  // A connection still waiting for its offer has no video line yet; the offer handler sends the track then.
   const replaceOutgoingVideoTrack = useCallback((track: MediaStreamTrack | null) => {
-    peerRuntimesRef.current.forEach((runtime, socketId) => {
-      const sender = runtime.pc.getSenders().find((item) => item.track?.kind === "video");
-      if (sender) {
-        void sender.replaceTrack(track);
-        return;
-      }
-      if (!track) return;
-      // No existing video sender (peer connection was created before a camera
-      // track existed, e.g. audio-only recovery) — adding a brand new sender
-      // requires a fresh offer/answer, unlike replaceTrack which needs none.
-      runtime.pc.addTrack(track, localStreamRef.current || new MediaStream([track]));
-      if (runtime.isInitiator) void createOfferFor(socketId);
-    });
-  }, [createOfferFor]);
+    peerRuntimesRef.current.forEach(({ pc }) => void videoTransceiverOf(pc)?.sender.replaceTrack(track));
+  }, []);
 
   const stopScreenShare = useCallback(async () => {
     const screenStream = screenStreamRef.current;
@@ -525,6 +536,8 @@ export function useInterviewMesh({ enabled, onSignal, preferredAudioDeviceId, pr
     }
 
     screenStreamRef.current = result.stream;
+    // Keeps small text readable for the person watching.
+    result.stream.getVideoTracks().forEach((item) => (item.contentHint = "detail"));
     setScreenSharing(true);
     setScreenShareError(null);
     replaceOutgoingVideoTrack(result.stream.getVideoTracks()[0] || null);
@@ -555,10 +568,7 @@ export function useInterviewMesh({ enabled, onSignal, preferredAudioDeviceId, pr
     peerRuntimesRef.current.forEach((runtime) => {
       const audioSender = runtime.pc.getSenders().find((item) => item.track?.kind === "audio");
       if (audioSender && audioTrack) void audioSender.replaceTrack(audioTrack);
-      if (!screenStreamRef.current) {
-        const videoSender = runtime.pc.getSenders().find((item) => item.track?.kind === "video");
-        if (videoSender && videoTrack) void videoSender.replaceTrack(videoTrack);
-      }
+      if (!screenStreamRef.current && videoTrack) void videoTransceiverOf(runtime.pc)?.sender.replaceTrack(videoTrack);
     });
     return true;
   }, [startLocalMedia]);

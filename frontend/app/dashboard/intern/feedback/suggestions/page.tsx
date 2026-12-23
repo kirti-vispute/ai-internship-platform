@@ -82,7 +82,7 @@ export default function SuggestionsPage() {
             <SkeletonText lines={4} />
           </div>
         ) : (
-          <SectionPanel title="Suggestions" subtitle="Generated from your resume data, recommendation results, and applications.">
+          <SectionPanel title="Suggestions">
             {error && <p className="text-sm text-[var(--ds-danger)]">{error}</p>}
             {!error && (
               <ul className="space-y-2 text-sm text-[var(--ds-text-secondary)]">

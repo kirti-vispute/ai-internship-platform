@@ -215,8 +215,7 @@ test.describe("Admin dashboard workflows", () => {
 
     await page.goto("/dashboard/admin");
     await expect(page.locator("body")).not.toContainText(/something went wrong|NaN|undefined/i);
-    // 7 of the 8 cards are driven by these mocks and should all read "0"
-    // (Total Applications is hardcoded "--", not data-driven). Scoped to
+    // All 7 cards are driven by these mocks and should read "0". Scoped to
     // SummaryStatCard's own value class -- see the comment in the previous
     // test on why a bare text match risks colliding with unrelated numbers.
     await expect(page.locator("main p.ds-stat-value").filter({ hasText: /^0$/ })).toHaveCount(7);

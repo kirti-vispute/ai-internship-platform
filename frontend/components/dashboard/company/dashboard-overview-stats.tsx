@@ -16,15 +16,13 @@ export function DashboardOverviewStats({ activeJobs, interviews }: DashboardOver
     <CompanyDashboardSection
       id="dashboard-overview"
       title="Roles & Interview Load"
-      description="Live internship postings and interview-stage volume."
       className="company-dashboard-hero-accent"
     >
       <div className="stat-grid">
-        <SummaryStatCard title="Active Jobs" value={activeJobs} hint="Live internship postings." icon={Briefcase} tone="blue" />
+        <SummaryStatCard title="Active Jobs" value={activeJobs} icon={Briefcase} tone="emerald" />
         <SummaryStatCard
           title="Interviews Scheduled"
           value={interviews}
-          hint="Candidates in interview stages."
           icon={CalendarClock}
           tone="amber"
         />

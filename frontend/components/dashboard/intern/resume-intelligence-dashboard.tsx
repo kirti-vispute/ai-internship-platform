@@ -82,15 +82,6 @@ function ScoreRing({ value, size = 168, stroke = 12 }: { value: number; size?: n
   );
 }
 
-function InsightPill({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex flex-col items-center rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] px-4 py-3">
-      <span className="text-lg font-bold tabular-nums text-[var(--ds-text)]">{Math.round(value)}</span>
-      <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-[var(--ds-text-secondary)]">{label}</span>
-    </div>
-  );
-}
-
 function MetricBar({ label, score }: { label: string; score: number }) {
   const width = Math.max(2, Math.min(100, Math.round(score)));
   return (
@@ -215,12 +206,6 @@ export function ResumeIntelligenceDashboard({ profile, analysis, onTargetRoleCha
             <p className="mt-5 text-sm font-medium text-[var(--ds-text-secondary)]">
               {scoreBand(overall)} — overall resume strength for your target role
             </p>
-
-            <div className="mt-8 grid w-full max-w-md grid-cols-3 gap-3">
-              <InsightPill label="ATS" value={composite?.ats ?? analysis?.categoryScores?.ats ?? 0} />
-              <InsightPill label="Technical" value={composite?.technicalStrength ?? 0} />
-              <InsightPill label="Recruiter" value={composite?.recruiterReadiness ?? 0} />
-            </div>
           </div>
         </div>
       </ScrollReveal>

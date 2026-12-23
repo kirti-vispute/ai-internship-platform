@@ -37,7 +37,7 @@ function makeApplication(overrides: Partial<JobAgentApplication> = {}): JobAgent
     _id: "app-1",
     user: "user-1",
     internProfile: "profile-1",
-    jobSource: "remotive",
+    jobSource: "linkedin",
     jobRef: "ext-1",
     internshipId: null,
     externalJobId: "ext-1",
@@ -90,7 +90,7 @@ describe("JobAgentTrackerPage", () => {
     renderTracker();
 
     expect(await screen.findByText("Frontend Engineer Intern")).toBeInTheDocument();
-    expect(screen.getByText("saved")).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("saved");
     expect(screen.getByText("82% fit")).toBeInTheDocument();
   });
 
@@ -130,7 +130,7 @@ describe("JobAgentTrackerPage", () => {
     await user.selectOptions(screen.getByRole("combobox"), "interview");
 
     await waitFor(() => expect(mockedUpdateApplication).toHaveBeenCalledWith("app-1", { status: "interview" }));
-    expect(await screen.findByText("interview")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue("interview"));
   });
 
   test("shows an error toast when a status update fails", async () => {

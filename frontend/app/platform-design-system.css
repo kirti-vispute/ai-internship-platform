@@ -10,7 +10,7 @@
   --ds-radius-sm: 0.5rem;
   --ds-gap-section: 1.5rem;
   --ds-gap-page: 1.25rem;
-  --ds-font: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --ds-font: var(--font-sans-ui), ui-sans-serif, system-ui, sans-serif;
 }
 
 html:has(.internai-platform),
@@ -21,7 +21,7 @@ body:has(.internai-platform) {
 .internai-platform {
   color: var(--ds-text);
   font-family: var(--ds-font);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.003em;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -48,10 +48,10 @@ body:has(.internai-platform) {
 /* Typography */
 .internai-platform .ds-label,
 .internai-platform .hp-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
   color: var(--ds-muted);
   line-height: 1.4;
 }
@@ -113,7 +113,6 @@ body:has(.internai-platform) {
   transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.internai-platform .ds-card:hover,
 .internai-platform .ds-surface--interactive:hover,
 .internai-platform .hp-surface--interactive:hover {
   border-color: var(--ds-border-strong);
@@ -640,7 +639,8 @@ body:has(.internai-platform) {
   transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.internai-platform .company-dashboard-item-card {
+/* :where() keeps specificity at zero so a row can opt into sm:flex-row. */
+:where(.internai-platform .company-dashboard-item-card) {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -685,12 +685,7 @@ body:has(.internai-platform) {
 .internai-platform .company-dashboard-metric-grid {
   display: grid;
   gap: 0.75rem;
-}
-
-@media (min-width: 640px) {
-  .internai-platform .company-dashboard-metric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (min-width: 1024px) {
@@ -747,17 +742,16 @@ body:has(.internai-platform) {
 
 .internai-platform .company-dashboard-hero-accent .ds-stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.28);
 }
 
 .internai-platform .company-dashboard-kpi-accent {
-  background: linear-gradient(180deg, rgba(99, 102, 241, 0.08), rgba(15, 23, 42, 0.02));
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  background: var(--ds-surface);
+  transition: border-color 0.2s ease;
 }
 
 .internai-platform .company-dashboard-kpi-accent:hover {
-  border-color: rgba(99, 102, 241, 0.35);
-  transform: translateY(-1px);
+  border-color: var(--ds-border-strong);
 }
 
 .internai-platform .interview-countdown-card {
@@ -766,7 +760,7 @@ body:has(.internai-platform) {
 
 .internai-platform .interview-countdown-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(79, 70, 229, 0.12);
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.28);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -777,16 +771,17 @@ body:has(.internai-platform) {
   --ds-gap-section: 1.25rem;
 }
 
-/* Lighter elevation for top-level cards so stacked sections don't feel heavy */
+/* Flat surfaces: a hairline border carries the shape, no stacked shadows */
 .internai-platform .ds-card,
 .internai-platform .company-dashboard-panel-card,
 .internai-platform .company-dashboard-item-card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.08), 0 6px 18px -12px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 
-.internai-platform .ds-card:hover,
-.internai-platform .company-dashboard-item-card:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 4px rgba(0, 0, 0, 0.1), 0 10px 24px -14px rgba(0, 0, 0, 0.34);
+@media (min-width: 1024px) {
+  .internai-platform .ds-card {
+    padding: 1.5rem;
+  }
 }
 
 /* Cards nested inside cards: flat, tighter, no hover lift — removes "box in a box" clutter */
@@ -804,6 +799,27 @@ body:has(.internai-platform) {
   :is(.ds-card, .company-dashboard-item-card):hover {
   transform: none;
   box-shadow: none;
+}
+
+/* One frame per section: a bordered box inside a card becomes a soft tint */
+.internai-platform :is(.ds-card, .company-dashboard-panel-card, [class*="border border-[var(--ds-border)] bg-[var(--ds-"])
+  :is(div, li, article)[class*="rounded-"][class*="border border-[var(--ds-border)]"]:not([class*="absolute"], [class*="shadow-"]),
+.internai-platform :is(.ds-card, .company-dashboard-panel-card, [class*="border border-[var(--ds-border)] bg-[var(--ds-"])
+  :is(.ds-card, .surface-subtle, .surface-muted, .company-dashboard-item-card) {
+  border-color: transparent;
+}
+
+.internai-platform :is(.ds-card, .company-dashboard-panel-card, [class*="border border-[var(--ds-border)] bg-[var(--ds-"])
+  :is(div, li, article)[class*="rounded-"][class*="border border-[var(--ds-border)]"]:not([class*="absolute"], [class*="shadow-"]):is(:not([class*="bg-"]), [class*="bg-[var(--ds-card)]"], [class*="bg-[var(--ds-surface"]),
+.internai-platform :is(.ds-card, .company-dashboard-panel-card, [class*="border border-[var(--ds-border)] bg-[var(--ds-"])
+  :is(.ds-card, .surface-subtle, .surface-muted, .company-dashboard-item-card) {
+  background-color: color-mix(in srgb, var(--ds-text) 3.5%, transparent);
+}
+
+/* Sentence-case the small tracked capitals used as eyebrows */
+.internai-platform :not(input)[class*="uppercase"][class*="tracking"] {
+  text-transform: capitalize;
+  letter-spacing: normal;
 }
 
 /* Section headings: one step below the page <h1>, tighter spacing */
@@ -882,5 +898,212 @@ body:has(.internai-platform) {
 @media (min-width: 1024px) {
   .internai-platform .company-dashboard-grid {
     gap: 1.5rem;
+  }
+}
+
+/* Dark mode: cards, tiles and interactive surfaces share the button hover
+   language: 2px lift, primary-tinted border, soft blue glow. */
+:root[data-appearance="dark"] .internai-platform :is(.ds-card, .ds-surface--interactive, .hp-surface--interactive, .company-dashboard-item-card, .company-dashboard-panel-card) {
+  transition: transform 240ms ease, box-shadow 280ms ease, border-color 240ms ease, background-color 200ms ease;
+}
+
+:root[data-appearance="dark"] .internai-platform :is(.ds-card, .ds-surface--interactive, .hp-surface--interactive, .company-dashboard-item-card):hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--ds-primary-rgb), 0.55);
+  background: var(--ds-surface-raised);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 0 1px rgba(var(--ds-primary-rgb), 0.18),
+    0 18px 40px -16px rgba(var(--ds-primary-rgb), 0.4);
+}
+
+:root[data-appearance="dark"] .internai-platform :is(.ds-card, .company-dashboard-panel-card, .company-dashboard-item-card)
+  :is(.ds-card, .company-dashboard-panel-card, .company-dashboard-item-card):hover {
+  transform: none;
+  border-color: var(--ds-border-strong);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-appearance="dark"] .internai-platform :is(.ds-card, .ds-surface--interactive, .hp-surface--interactive, .company-dashboard-item-card):hover {
+    transform: none;
+  }
+}
+
+/* Same hover for ad-hoc Tailwind cards/tiles (rounded + ds border + ds surface). */
+:root[data-appearance="dark"] .internai-platform :is(div, article, li, a)[class*="rounded-xl"][class*="border-[var(--ds-border)]"][class*="bg-[var(--ds-surface"]:not([class*="tilt-3d"]),
+:root[data-appearance="dark"] .internai-platform :is(div, article, li, a)[class*="rounded-2xl"][class*="border-[var(--ds-border)]"][class*="bg-[var(--ds-surface"]:not([class*="tilt-3d"]) {
+  transition: transform 240ms ease, box-shadow 280ms ease, border-color 240ms ease, background-color 200ms ease;
+}
+
+:root[data-appearance="dark"] .internai-platform :is(div, article, li, a)[class*="rounded-xl"][class*="border-[var(--ds-border)]"][class*="bg-[var(--ds-surface"]:not([class*="tilt-3d"]):hover,
+:root[data-appearance="dark"] .internai-platform :is(div, article, li, a)[class*="rounded-2xl"][class*="border-[var(--ds-border)]"][class*="bg-[var(--ds-surface"]:not([class*="tilt-3d"]):hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--ds-primary-rgb), 0.55);
+  box-shadow:
+    0 0 0 1px rgba(var(--ds-primary-rgb), 0.18),
+    0 18px 40px -16px rgba(var(--ds-primary-rgb), 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-appearance="dark"] .internai-platform :is(div, article, li, a)[class*="border-[var(--ds-border)]"][class*="bg-[var(--ds-surface"]:hover {
+    transform: none;
+  }
+}
+
+/* Sign-in and sign-up pages */
+.auth-scene {
+  --auth-sky: var(--ds-primary);
+  background: var(--ds-ink);
+}
+
+:root[data-appearance="dark"] .auth-scene {
+  --auth-sky: color-mix(in oklab, var(--ds-primary) 42%, var(--ds-ink));
+}
+
+.auth-scene img {
+  object-fit: cover;
+  object-position: 22% 62%;
+}
+
+:root[data-appearance="dark"] .auth-scene-base {
+  filter: brightness(0.78);
+}
+
+/* The artwork is grey; this grade over it lets every theme colour its own dusk. */
+.auth-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--auth-sky) 70%, var(--ds-ink)),
+    var(--auth-sky) 38%,
+    var(--ds-lamp) 67%,
+    color-mix(in oklab, var(--ds-lamp) 45%, var(--auth-sky)) 80%,
+    var(--auth-sky)
+  );
+  mix-blend-mode: color;
+}
+
+.auth-scene-lights {
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+
+.auth-scene-copy {
+  z-index: 2;
+  padding-top: 3rem;
+  background: linear-gradient(to top, color-mix(in srgb, var(--ds-ink) 70%, transparent), transparent);
+}
+
+.auth-panel {
+  border: 1px solid color-mix(in srgb, var(--ds-border) 70%, transparent);
+  border-radius: 1.5rem;
+  background: var(--ds-card);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.12),
+    0 36px 80px -24px rgba(0, 0, 0, 0.55);
+}
+
+.internai-platform .auth-form .ds-input {
+  height: 3rem;
+  background: var(--ds-surface-raised);
+  font-size: 0.9375rem;
+}
+
+.internai-platform .auth-form .ds-input:focus {
+  border-color: var(--ds-primary);
+  box-shadow: 0 0 0 3px rgba(var(--ds-primary-rgb), 0.14);
+}
+
+.internai-platform .auth-form .ds-input-label {
+  margin-bottom: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--ds-text-secondary);
+}
+
+.auth-switch-thumb {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-switch-thumb {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes auth-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  .auth-rise {
+    animation: auth-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Dusk first, then the bridge lamps come on. */
+  @keyframes auth-lights {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .auth-scene-lights {
+    animation: auth-lights 2.2s cubic-bezier(0.33, 0, 0.2, 1) 0.5s both;
+  }
+}
+
+/* Keyboard focus ring for the aptitude and technical test screens, whose custom controls carry none of their own. */
+.ds-test-ui :is(button, a, input, select, [role="radio"]):focus-visible {
+  outline: 2px solid var(--ds-primary-text);
+  outline-offset: 2px;
+}
+
+/* Aptitude progress chart: the line draws in and the area fades in; both skip under reduced motion. */
+@keyframes ds-chart-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes ds-chart-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.ds-chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ds-chart-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ds-chart-fade {
+  animation: ds-chart-fade 700ms ease-out 200ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-chart-line { animation: none; stroke-dashoffset: 0; }
+  .ds-chart-fade { animation: none; }
+}
+
+/* An empty state inside a card needs no second box. */
+.internai-platform :is(.ds-card, .company-dashboard-panel-card, [class*="border border-[var(--ds-border)] bg-[var(--ds-"])
+  .ds-card[role="status"] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-block: 1rem;
+}
+
+/* KPI tiles: a divider, not a box per number. */
+.internai-platform .company-dashboard-metric-tile {
+  border: 0;
+  border-left: 2px solid var(--ds-border);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.125rem 0 0.125rem 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .internai-platform .company-dashboard-metric-grid--5 {
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
   }
 }

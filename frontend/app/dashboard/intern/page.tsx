@@ -6,10 +6,9 @@ import { SectionPanel } from "@/components/dashboard/shared/section-panel";
 import { BrandedEmptyState, EmptyState } from "@/components/dashboard/shared/empty-state";
 import { ErrorState, classifyErrorMessage } from "@/components/errors/error-state";
 import { BRANDED_EMPTY_STATES } from "@/lib/brand";
-import { BarChart3, ClipboardList, LayoutGrid, Pencil, Sparkles } from "lucide-react";
+import { BarChart3, ClipboardList, LayoutGrid, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import { AppIcon } from "@/components/icons/app-icon";
 import { Skeleton, SkeletonCard, SkeletonList, SkeletonPage } from "@/components/ui/skeleton";
 import { shouldBlockPageContent } from "@/lib/instant-load";
 import {
@@ -210,14 +209,14 @@ export default function InternDashboardOverviewPage() {
             <div className="dashboard-split">
               <CareerReadinessSection readiness={readiness} analysis={profile?.resume?.analysis} profile={profile} />
 
-              <SectionPanel title="Recent Notifications" subtitle="Latest updates from applications and recruiters.">
+              <SectionPanel title="Recent Notifications">
                 {notifications.length === 0 ? (
                   <BrandedEmptyState preset={BRANDED_EMPTY_STATES.notifications} presetKey="notifications" />
                 ) : (
                   <>
-                    <ul className="space-y-2">
+                    <ul className="divide-y divide-[var(--ds-border)]">
                       {notifications.slice(0, 3).map((item) => (
-                        <li key={item._id} className="surface-subtle px-4 py-3">
+                        <li key={item._id} className="py-3 first:pt-0">
                           <p className="text-sm font-semibold text-[var(--ds-text)]">{item.title}</p>
                           {item.message ? <p className="mt-0.5 text-xs text-[var(--ds-text-secondary)]">{item.message}</p> : null}
                           <p className="mt-1 text-[11px] text-[var(--ds-muted)]">{new Date(item.createdAt).toLocaleString()}</p>
@@ -225,7 +224,7 @@ export default function InternDashboardOverviewPage() {
                       ))}
                     </ul>
                     <div className="pt-3">
-                      <Button href="/dashboard/intern/notifications" type="button" size="sm" variant="secondary">
+                      <Button href="/dashboard/intern/notifications" type="button" size="sm" variant="ghost">
                         View all
                       </Button>
                     </div>
@@ -249,7 +248,7 @@ export default function InternDashboardOverviewPage() {
         icon: ClipboardList,
         content: (
           <>
-            <SectionPanel title="Recent Applications" subtitle="Latest activity across your internship pipeline." titleIcon={ClipboardList}>
+            <SectionPanel title="Recent Applications" titleIcon={ClipboardList}>
               {recentApplications.length === 0 ? (
                 <EmptyState
                   title="No applications yet"
@@ -281,7 +280,7 @@ export default function InternDashboardOverviewPage() {
                             {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "—"}
                           </td>
                           <td className="py-2.5">
-                            <span className="inline-flex rounded-full bg-[var(--ds-primary)]/10 px-2.5 py-1 text-xs font-semibold capitalize text-[var(--ds-primary-text)]">
+                            <span className="inline-flex rounded-full bg-[color:color-mix(in_srgb,var(--ds-primary)_10%,transparent)] px-2.5 py-1 text-xs font-semibold capitalize text-[var(--ds-primary-text)]">
                               {(app.status || "pending").replace(/_/g, " ")}
                             </span>
                           </td>
@@ -372,13 +371,6 @@ export default function InternDashboardOverviewPage() {
           <DashboardPageHeader
             eyebrow="Intern Portal"
             title="Dashboard Overview"
-            subtitle="Track applications, improve your profile, and discover internships matched to your skills."
-            actions={
-              <Button href="/dashboard/intern/profile/edit" type="button" size="sm" variant="secondary" className="gap-2">
-                <AppIcon icon={Pencil} size="xs" className="text-current" />
-                Edit Profile
-              </Button>
-            }
           />
 
           {error && (

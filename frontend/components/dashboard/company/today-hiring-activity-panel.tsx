@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Activity, CalendarClock, ClipboardList, Gift, TrendingUp, Users } from "lucide-react";
+import { Activity } from "lucide-react";
 import type { CompanyApplication } from "@/lib/company-portal";
 import {
   CompanyDashboardMetricTile,
@@ -9,7 +9,6 @@ import {
   CompanyDashboardSection,
   companyDashboardStyles
 } from "./company-dashboard-layout";
-import { AppIcon } from "@/components/icons/app-icon";
 import { computeHiringProgress, countOffersPending, normalizeRawStatus } from "../hiring/hiring-utils";
 import { extractScheduledInterviews } from "@/lib/interview-workflow";
 
@@ -58,62 +57,32 @@ export function TodayHiringActivityPanel({ applications }: TodayHiringActivityPa
       id="dashboard-today-activity"
       icon={Activity}
       title="Today's Hiring Overview"
-      description="What needs your attention right now?"
     >
-      <CompanyDashboardPanelCard className="bg-gradient-to-br from-[var(--ds-shadow)] via-transparent to-[var(--ds-primary)]/10">
+      <CompanyDashboardPanelCard>
         <div className={companyDashboardStyles.metricGridFive}>
           <CompanyDashboardMetricTile
             label="Applied Today"
-            hint={
-              <span className="flex items-start gap-1.5">
-                <AppIcon icon={Users} size="xs" className="mt-0.5 shrink-0" />
-                Fresh pipeline intake
-              </span>
-            }
             value={metrics.candidatesAppliedToday}
             className="company-dashboard-kpi-accent"
           />
           <CompanyDashboardMetricTile
             label="Interviews Today"
-            hint={
-              <span className="flex items-start gap-1.5">
-                <AppIcon icon={CalendarClock} size="xs" className="mt-0.5 shrink-0" />
-                Live interview load
-              </span>
-            }
             value={metrics.interviewsToday}
             className="company-dashboard-kpi-accent"
           />
           <CompanyDashboardMetricTile
             label="Pending Reviews"
-            hint={
-              <span className="flex items-start gap-1.5">
-                <AppIcon icon={ClipboardList} size="xs" className="mt-0.5 shrink-0" />
-                Screening backlog
-              </span>
-            }
             value={metrics.pendingReviews}
             className="company-dashboard-kpi-accent"
           />
           <CompanyDashboardMetricTile
             label="Offers Pending"
-            hint={
-              <span className="flex items-start gap-1.5">
-                <AppIcon icon={Gift} size="xs" className="mt-0.5 shrink-0" />
-                Awaiting candidate response
-              </span>
-            }
             value={metrics.offersPending}
             className="company-dashboard-kpi-accent"
           />
           <CompanyDashboardMetricTile
             label="Hiring Progress"
-            hint={
-              <span className="flex items-start gap-1.5">
-                <AppIcon icon={TrendingUp} size="xs" className="mt-0.5 shrink-0" />
-                Share of pipeline past Applied
-              </span>
-            }
+            hint="Share past Applied"
             value={`${metrics.hiringProgress}%`}
             className="company-dashboard-kpi-accent"
           />

@@ -16,10 +16,10 @@ export function SectionTabButton({ label, active, icon, onClick }: SectionTabBut
       onClick={onClick}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+        "-mb-px inline-flex items-center gap-2 border-b-2 px-0.5 py-2.5 text-sm font-semibold transition-colors",
         active
-          ? "bg-[var(--ds-primary)]/10 font-semibold text-[var(--ds-primary-text)]"
-          : "text-[var(--ds-muted)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]"
+          ? "border-[var(--ds-primary-text)] text-[var(--ds-text)]"
+          : "border-transparent text-[var(--ds-muted)] hover:text-[var(--ds-text)]"
       )}
     >
       {icon ? <AppIcon icon={icon} size="xs" className={active ? "text-[var(--ds-primary-text)]" : undefined} /> : null}

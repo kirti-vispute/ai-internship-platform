@@ -91,7 +91,6 @@ export default function CompanyNotificationsPage() {
       <DashboardPageHeader
         eyebrow="Updates"
         title="Notifications"
-        subtitle="Applicant updates, chat messages, and hiring alerts."
         actions={
           unreadCount > 0 ? (
             <Button
@@ -114,13 +113,13 @@ export default function CompanyNotificationsPage() {
       )}
 
       {!loading && !error && notifications.length > 0 && (
-        <ul className="company-dashboard-list-stack">
+        <ul className="divide-y divide-[var(--ds-border)] rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] px-4">
           {notifications.map((item) => {
             const href = openLink(item);
             return (
               <li
                 key={item._id}
-                className={`company-dashboard-item-card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${item.isRead ? "opacity-80" : ""}`}
+                className={`flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between ${item.isRead ? "opacity-80" : ""}`}
               >
                 <div className="min-w-0">
                   <p className="ds-h3">{item.title}</p>
@@ -137,6 +136,7 @@ export default function CompanyNotificationsPage() {
                     <Button
                       type="button"
                       size="sm"
+                      variant="ghost"
                       onClick={() => handleMarkRead(item._id)}
                     >
                       Mark read

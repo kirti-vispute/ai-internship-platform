@@ -2,12 +2,10 @@
 
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatedBackground } from "@/components/dashboard/shared/AnimatedBackground";
 import { PortalBrandHeader } from "@/components/brand/portal-brand-header";
 import { DashboardShellHeader } from "@/components/dashboard/shared/dashboard-shell-header";
 import { DashboardSidebarNav } from "@/components/dashboard/shared/dashboard-sidebar-nav";
 import { SidebarCollapseToggle } from "@/components/dashboard/shared/sidebar-collapse-toggle";
-import { ROLE_WELCOME_LABEL, ROLE_WELCOME_TAGLINE } from "@/lib/auth-routes";
 import { getInternSidebarSections, isInternSidebarItemActive } from "@/lib/intern-sidebar-config";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { useMessagingUnread } from "@/lib/use-messaging-unread";
@@ -71,10 +69,11 @@ const InternShellSidebar = memo(function InternShellSidebar({
         )}
       >
         <div className="shrink-0">
-          <PortalBrandHeader portalLabel="Intern Portal" collapsed={railCollapsed} />
-          <div className={cn("mb-4 hidden lg:flex", collapsed ? "justify-center" : "justify-start")}>
-            <SidebarCollapseToggle collapsed={collapsed} onToggle={onToggleCollapsed} />
-          </div>
+          <PortalBrandHeader
+            portalLabel="Intern Portal"
+            collapsed={railCollapsed}
+            action={<SidebarCollapseToggle collapsed={collapsed} onToggle={onToggleCollapsed} />}
+          />
         </div>
         <DashboardSidebarNav
           sections={sections}
@@ -113,8 +112,6 @@ const InternShellHeader = memo(function InternShellHeader({
 }) {
   return (
     <DashboardShellHeader
-      welcomeLabel={ROLE_WELCOME_LABEL.intern}
-      welcomeTagline={ROLE_WELCOME_TAGLINE.intern}
       welcomeName={welcomeName || "Intern"}
       compact={compact}
       mobileMenuOpen={mobileOpen}
@@ -156,7 +153,6 @@ export function InternShell({ welcomeName, onLogout, children }: InternShellProp
         />
 
         <div className="relative min-w-0 flex-1 overflow-hidden">
-          <AnimatedBackground className="opacity-75" />
           <InternShellHeader
             welcomeName={welcomeName}
             notificationUnread={notificationUnread}
@@ -171,7 +167,7 @@ export function InternShell({ welcomeName, onLogout, children }: InternShellProp
             id="main-content"
             tabIndex={-1}
             className={cn(
-              "relative z-10 w-full p-4 lg:p-5 focus:outline-none",
+              "relative z-10 w-full p-4 lg:p-8 focus:outline-none",
               isMessagingRoute ? "mx-auto max-w-none" : "mx-auto max-w-[1240px]"
             )}
           >

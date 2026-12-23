@@ -26,6 +26,17 @@ export type ParticipantUpdate = {
   screenSharing?: boolean;
 };
 
+export type TranscriptEvent = {
+  roomId: string;
+  id: string;
+  userId: string;
+  socketId: string;
+  role: "intern" | "company";
+  text: string;
+  final: boolean;
+  at: string;
+};
+
 export type InterviewSocketHandlers = {
   onJoined?: (payload: {
     room: InterviewRoom;
@@ -39,7 +50,9 @@ export type InterviewSocketHandlers = {
   onEnd?: (payload: { room: InterviewRoom }) => void;
   onKicked?: () => void;
   onHandRaise?: (payload: { roomId: string; userId: string; socketId: string; raised: boolean }) => void;
+  onTranscript?: (payload: TranscriptEvent) => void;
   onNotesSync?: (payload: { roomId: string; notes: string; updatedByUserId: string }) => void;
+  onDisconnect?: () => void;
   onReconnect?: () => void;
 };
 
@@ -69,7 +82,9 @@ function attachSocketListeners(sock: Socket) {
   sock.removeAllListeners("interview:kicked");
   sock.removeAllListeners("interview:hand-raise");
   sock.removeAllListeners("interview:notes:sync");
+  sock.removeAllListeners("interview:transcript");
   sock.removeAllListeners("connect");
+  sock.removeAllListeners("disconnect");
 
   sock.on("interview:signal", (payload: { fromSocketId: string; fromUserId: string; signal: WebRtcSignal }) => {
     dispatch("onSignal", payload);
@@ -97,6 +112,14 @@ function attachSocketListeners(sock: Socket) {
 
   sock.on("interview:notes:sync", (payload: { roomId: string; notes: string; updatedByUserId: string }) => {
     dispatch("onNotesSync", payload);
+  });
+
+  sock.on("interview:transcript", (payload: TranscriptEvent) => {
+    dispatch("onTranscript", payload);
+  });
+
+  sock.on("disconnect", () => {
+    subscribers.forEach((handlers) => handlers.onDisconnect?.());
   });
 
   sock.on("connect", () => {
@@ -136,8 +159,7 @@ function ensureSocket(): Socket | null {
       auth: { token },
       transports: ["websocket", "polling"],
       reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionAttempts: 12
+      reconnectionDelay: 1000
     });
     attachSocketListeners(socket);
   }
@@ -263,6 +285,12 @@ export function sendInterviewHandRaise(roomId: string, raised: boolean) {
   sock.emit("interview:hand-raise", { roomId, raised });
 }
 
+export function sendInterviewTranscript(roomId: string, segment: { id: string; text: string; final: boolean }) {
+  const sock = ensureSocket();
+  if (!sock?.connected) return;
+  sock.emit("interview:transcript", { roomId, ...segment });
+}
+
 export function sendInterviewNotesUpdate(roomId: string, notes: string): Promise<{ ok: boolean; notes?: string; message?: string }> {
   return new Promise((resolve) => {
     const sock = ensureSocket();
@@ -277,7 +305,8 @@ export function sendInterviewNotesUpdate(roomId: string, notes: string): Promise
 }
 
 export function leaveInterviewSocketRoom(roomId: string) {
-  const sock = ensureSocket();
+  // Not ensureSocket(): leaving must never open a new connection while the room unmounts.
+  const sock = socket;
   joinedRooms.delete(String(roomId));
   if (!sock?.connected) return;
   sock.emit("interview:leave", { roomId });

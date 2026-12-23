@@ -184,10 +184,10 @@ export default function InternProfilePage() {
           </div>
         ) : (
           <div className="intern-profile-page space-y-5">
-            {error ? <p className="rounded-xl border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</p> : null}
+            {error ? <p className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</p> : null}
 
-            <div className="surface-subtle rounded-2xl p-2">
-              <div className="flex flex-wrap gap-2">
+            <div className="border-b border-[var(--ds-border)]">
+              <div className="flex flex-wrap gap-x-6 gap-y-1">
                 {PROFILE_SECTIONS.map((section) => (
                   <SectionTabButton
                     key={section.key}
@@ -201,11 +201,10 @@ export default function InternProfilePage() {
             </div>
 
             {activeSection === "overview" && (
-              <SectionPanel title="Overview" subtitle="Personal information, professional summary, and social links.">
+              <SectionPanel title="Overview">
                 <div className="space-y-5">
                   <div>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Personal Information</p>
-                    <div className="surface-muted p-5">
+                                        <div>
                       <div className="flex flex-wrap items-center gap-4">
                         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--ds-primary)] text-lg font-semibold text-[var(--ds-on-primary)]">{initials || "I"}</div>
                         <div className="min-w-0 flex-1 break-words">
@@ -213,7 +212,7 @@ export default function InternProfilePage() {
                           <p className="mt-0.5 break-words text-sm leading-relaxed text-[var(--ds-text-secondary)]">{profile?.email || "-"}</p>
                           <p className="break-words text-sm leading-relaxed text-[var(--ds-text-secondary)]">{profile?.mobile || "-"}</p>
                           {profile?.address && <p className="break-words text-sm leading-relaxed text-[var(--ds-text-secondary)]">{profile.address}</p>}
-                          {parsed?.location && <p className="break-words text-sm leading-relaxed text-[var(--ds-text-secondary)]">{parsed.location}</p>}
+                          {parsed?.location && parsed.location !== profile?.address && <p className="break-words text-sm leading-relaxed text-[var(--ds-text-secondary)]">{parsed.location}</p>}
                         </div>
                       </div>
                     </div>
@@ -221,18 +220,22 @@ export default function InternProfilePage() {
 
                   <div>
                     <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Professional Summary</p>
-                    <p className="surface-subtle break-words px-4 py-3 text-sm leading-relaxed text-[var(--ds-text-secondary)]">
+                    <p className="max-w-3xl break-words text-sm leading-relaxed text-[var(--ds-text-secondary)]">
                       {profile?.summary || "Required: add your Professional Summary in Edit Profile before applying to internships."}
                     </p>
                   </div>
 
                   <div>
                     <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Social Links</p>
-                    <div className="surface-subtle space-y-2 break-words px-4 py-3 text-sm">
+                    <div className="space-y-2 break-words text-sm">
                       {profile?.linkedinUrl ? <ExternalLink href={profile.linkedinUrl} className="text-link-block">LinkedIn</ExternalLink> : null}
                       {profile?.githubUrl ? <ExternalLink href={profile.githubUrl} className="text-link-block">GitHub</ExternalLink> : null}
                       {profile?.portfolioUrl ? <ExternalLink href={profile.portfolioUrl} className="text-link-block">Portfolio</ExternalLink> : null}
-                      {(profile?.links || []).slice(0, 5).map((link) => (
+                      {(profile?.links || [])
+                        // The three named profiles above are not repeated as raw URLs.
+                        .filter((link) => ![profile?.linkedinUrl, profile?.githubUrl, profile?.portfolioUrl].includes(link))
+                        .slice(0, 5)
+                        .map((link) => (
                         <ExternalLink key={link} href={link} className="text-link-block max-w-full break-all">
                           {link}
                         </ExternalLink>
@@ -247,7 +250,7 @@ export default function InternProfilePage() {
             )}
 
             {activeSection === "skills" && (
-              <SectionPanel title="Skills" subtitle="Technical capabilities, soft skills, categories, and recruiter tags.">
+              <SectionPanel title="Skills">
                 <div className="space-y-4">
                   <div>
                     <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Technical Skills</p>
@@ -270,7 +273,7 @@ export default function InternProfilePage() {
             )}
 
             {activeSection === "education" && (
-              <SectionPanel title="Education" subtitle="Academic profile and graduation details.">
+              <SectionPanel title="Education">
                 {educationList.length === 0 ? (
                   <p className="text-sm text-[var(--ds-text-secondary)]">No education entries available yet.</p>
                 ) : (
@@ -293,7 +296,7 @@ export default function InternProfilePage() {
             )}
 
             {activeSection === "projects" && (
-              <SectionPanel title="Projects" subtitle="Project portfolio with technologies and links.">
+              <SectionPanel title="Projects">
                 {projectList.length === 0 ? (
                   <p className="text-sm text-[var(--ds-text-secondary)]">No projects extracted yet.</p>
                 ) : (
@@ -322,7 +325,7 @@ export default function InternProfilePage() {
             )}
 
             {activeSection === "achievements" && (
-              <SectionPanel title="Achievements" subtitle="Awards, recognitions, and accomplishments.">
+              <SectionPanel title="Achievements">
                 {achievementList.length === 0 ? (
                   <p className="text-sm text-[var(--ds-text-secondary)]">No achievements listed yet.</p>
                 ) : (
@@ -338,7 +341,7 @@ export default function InternProfilePage() {
             )}
 
             {activeSection === "learning" && (
-              <SectionPanel title="Learning" subtitle="Courses, certifications, and profile learning progress.">
+              <SectionPanel title="Learning">
                 <div className="space-y-4">
                   <div className="surface-subtle px-4 py-3">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Learning Progress</p>

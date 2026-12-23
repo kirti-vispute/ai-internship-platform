@@ -72,7 +72,7 @@ export function PortfolioBuilderHub() {
         subtitle="Build a professional portfolio from your profile, resume, skills, and projects in one click."
       />
 
-      <SectionPanel title="Portfolio controls" subtitle="Generate, publish, and share your portfolio." titleIcon={Sparkles}>
+      <SectionPanel title="Portfolio controls" titleIcon={Sparkles}>
         {loading ? (
           <SkeletonText lines={3} />
         ) : (
@@ -187,7 +187,7 @@ export function PortfolioBuilderHub() {
             </div>
 
             {portfolio?.slug ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--ds-primary)]/30 bg-[var(--ds-info-bg)] px-3 py-2 text-sm">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[color:color-mix(in_srgb,var(--ds-primary)_30%,transparent)] bg-[rgba(var(--ds-primary-rgb),0.1)] px-3 py-2 text-sm">
                 <span className="font-medium text-[var(--ds-primary-text)]">{portfolioAbsoluteUrl(portfolio.slug)}</span>
                 <Button
                   type="button"

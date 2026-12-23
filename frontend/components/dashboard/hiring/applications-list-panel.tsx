@@ -36,7 +36,6 @@ export function ApplicationsListPanel({ applications, onViewProfile }: Applicati
       id="hiring-applications"
       icon={Users}
       title="All Applications"
-      description="Every candidate who has applied, across every role."
       actions={applications.length > 0 ? <ResumeZipDownloadButton label="Download All Resumes" /> : undefined}
     >
       {applications.length === 0 ? (

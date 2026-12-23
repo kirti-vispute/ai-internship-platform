@@ -164,7 +164,7 @@ export function InstallPrompt() {
           transition={{ duration: 0.25, ease: "easeOut" }}
           className="fixed inset-x-4 bottom-4 z-[999] mx-auto flex max-w-sm items-start gap-3 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised,var(--ds-card))] p-4 shadow-lg sm:left-4 sm:right-auto sm:mx-0"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--ds-info-bg)] text-[var(--ds-primary-text)]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--ds-primary-rgb),0.1)] text-[var(--ds-primary-text)]">
             <AppIcon icon={mode === "ios" ? Share : Download} size="sm" className="text-current" />
           </span>
           <div className="min-w-0 flex-1">

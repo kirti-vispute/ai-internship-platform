@@ -123,7 +123,6 @@ export default function PlacementHubPage() {
       <DashboardPageHeader
         eyebrow="Intern Portal"
         title="AI Placement Preparation Hub"
-        subtitle="Every AI-powered readiness signal -- resume, skills, roadmap, interviews, and tests -- in one place."
       />
 
       {error && <ErrorState variant={classifyErrorMessage(error)} size="inline" description={error} onRetry={loadHub} />}

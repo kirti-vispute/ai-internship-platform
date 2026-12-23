@@ -31,17 +31,6 @@ export const AUTH_PATH: Record<AuthRole, string> = {
   admin: "/auth/admin"
 };
 
-export const ROLE_WELCOME_TAGLINE: Record<AuthRole, string> = {
-  intern: "Welcome back. Let's accelerate your career.",
-  company: "Find and hire the right talent.",
-  admin: "Platform management center."
-};
-
-export const ROLE_WELCOME_LABEL: Record<AuthRole, string> = {
-  intern: "Intern Portal",
-  company: "Company Portal",
-  admin: "Admin Portal"
-};
 
 export function getDashboardPathForRole(role: AuthRole): string {
   return DASHBOARD_PATH[role];

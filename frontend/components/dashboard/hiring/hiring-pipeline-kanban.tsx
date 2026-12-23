@@ -285,7 +285,7 @@ export function HiringPipelineKanban({
       id="hiring-pipeline-extended"
       icon={KanbanSquare}
       title="Hiring Pipeline Board"
-      description="Drag candidates between stages, or select several for bulk actions. Stage rules are enforced by the pipeline."
+      hideTitle
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={exportSelected}>

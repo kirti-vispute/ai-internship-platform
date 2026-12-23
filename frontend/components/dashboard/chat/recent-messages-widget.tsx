@@ -65,7 +65,7 @@ export function RecentMessagesWidget({ role, chatHref }: RecentMessagesWidgetPro
   if (!FEATURE_FLAGS.ENABLE_CHAT) return null;
 
   return (
-    <SectionPanel title="Recent Messages" subtitle="Latest conversations with unread indicators." titleIcon={MessageSquare}>
+    <SectionPanel title="Recent Messages" titleIcon={MessageSquare}>
       {loading ? (
         <SkeletonList rows={3} />
       ) : conversations.length === 0 ? (
@@ -85,9 +85,9 @@ export function RecentMessagesWidget({ role, chatHref }: RecentMessagesWidgetPro
                 <Link
                   href={href}
                   className={cn(
-                    "flex items-start justify-between gap-3 rounded-xl border px-3 py-2.5 transition hover:border-[var(--ds-primary)]/50 hover:bg-[var(--ds-surface-hover)]",
+                    "flex items-start justify-between gap-3 rounded-xl border px-3 py-2.5 transition hover:border-[color:color-mix(in_srgb,var(--ds-primary)_50%,transparent)] hover:bg-[var(--ds-surface-hover)]",
                     unread > 0
-                      ? "border-[var(--ds-primary)]/40 bg-[var(--ds-info-bg)]"
+                      ? "border-[color:color-mix(in_srgb,var(--ds-primary)_40%,transparent)] bg-[rgba(var(--ds-primary-rgb),0.1)]"
                       : "border-[var(--ds-border)] bg-[var(--ds-surface)]"
                   )}
                 >

@@ -1,0 +1,688 @@
+/* Home page. Paper, ink and one lamp colour: every value below comes from the
+   theme tokens in theme-tokens.generated.css, so all palettes and both
+   appearances share this layout. Class prefix: hm- (home), hb- (bridge). */
+
+.hm {
+  /* Same measure as the navbar and footer (container-shell: 80rem, 1/1.5/2rem). */
+  --hm-pad: 1rem;
+  --hm-max: 80rem;
+  --hm-gap: clamp(4.5rem, 10vw, 9.5rem);
+  background: var(--ds-bg);
+  color: var(--ds-text);
+}
+
+.hm-wrap {
+  width: 100%;
+  max-width: var(--hm-max);
+  margin-inline: auto;
+  padding-inline: var(--hm-pad);
+}
+
+@media (min-width: 640px) {
+  .hm {
+    --hm-pad: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hm {
+    --hm-pad: 2rem;
+  }
+}
+
+.hm-section {
+  padding-block: var(--hm-gap);
+}
+
+.hm-paper {
+  background: var(--ds-card);
+  border-block: 1px solid var(--ds-border);
+}
+
+.hm-ink {
+  background: var(--ds-ink);
+  color: var(--ds-on-ink);
+}
+
+/* ── Type ───────────────────────────────────────────── */
+.hm-display {
+  font-size: clamp(2.1rem, 5.6vw, 5.25rem);
+  line-height: 1.02;
+  font-weight: 410;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.hm-h2 {
+  font-size: clamp(1.9rem, 3.2vw, 3.2rem);
+  line-height: 1.06;
+  font-weight: 430;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+
+.hm-h3 {
+  font-size: clamp(1.25rem, 1.7vw, 1.6rem);
+  line-height: 1.2;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+}
+
+.hm-display,
+.hm-h2,
+.hm-h3 {
+  overflow-wrap: break-word;
+}
+
+.hm-lead {
+  font-size: clamp(1.05rem, 1.2vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--ds-muted);
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+
+.hm-ink .hm-lead {
+  color: var(--ds-on-ink-muted);
+}
+
+.hm-small {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ds-muted);
+}
+
+.hm-ink .hm-small {
+  color: var(--ds-on-ink-muted);
+}
+
+/* ── Buttons ────────────────────────────────────────── */
+.hm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.7rem 1.6rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.95rem;
+  font-weight: 560;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.hm-btn:focus-visible {
+  outline: 2px solid var(--ds-lamp);
+  outline-offset: 3px;
+}
+
+.hm-btn--solid {
+  background: var(--ds-primary);
+  color: var(--ds-on-primary);
+}
+
+.hm-btn--solid:hover {
+  background: var(--ds-primary-hover);
+  transform: translateY(-1px);
+}
+
+.hm-btn--line {
+  background: transparent;
+  color: var(--ds-text);
+  border-color: var(--ds-border-strong);
+}
+
+.hm-btn--line:hover {
+  border-color: var(--ds-text);
+  color: var(--ds-bg);
+  transform: translateY(-1px);
+}
+
+/* Fill sweeps up from below on hover. */
+.hm-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hm-btn--line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ds-text);
+  transform: translateY(101%);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hm-btn--line:hover::before {
+  transform: none;
+}
+
+.hm-ink .hm-btn--solid {
+  background: var(--ds-on-ink);
+  color: var(--ds-ink);
+}
+
+.hm-ink .hm-btn--solid:hover {
+  background: var(--ds-lamp);
+  color: var(--ds-ink);
+}
+
+.hm-ink .hm-btn--line {
+  color: var(--ds-on-ink);
+  border-color: var(--ds-ink-border);
+}
+
+.hm-ink .hm-btn--line::before {
+  background: var(--ds-on-ink);
+}
+
+.hm-ink .hm-btn--line:hover {
+  border-color: var(--ds-on-ink);
+  color: var(--ds-ink);
+}
+
+/* ── Opening ────────────────────────────────────────── */
+.hm-hero {
+  position: relative;
+  padding-top: clamp(2.5rem, 7vw, 6.5rem);
+  overflow: hidden;
+}
+
+.hm-hero__foot {
+  display: grid;
+  gap: 1.75rem 3rem;
+  margin-top: clamp(1.75rem, 3.4vw, 3rem);
+  align-items: end;
+}
+
+@media (min-width: 880px) {
+  .hm-hero__foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.hm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.hm-panorama {
+  display: block;
+  width: 100%;
+  max-width: 1600px;
+  height: auto;
+  aspect-ratio: 1200 / 206;
+  margin: clamp(1.5rem, 3vw, 3rem) auto 0;
+  overflow: visible;
+}
+
+@media (max-width: 860px) {
+  .hm-panorama {
+    width: 820px;
+    max-width: none;
+    margin-left: calc(50% - 410px);
+  }
+}
+
+/* ── Split sections (text + evidence) ───────────────── */
+.hm-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.5rem, 5vw, 5rem);
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .hm-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hm-split--flip > :first-child {
+    order: 2;
+  }
+}
+
+.hm-copy > * + * {
+  margin-top: 1.4rem;
+}
+
+/* ── Sample windows ─────────────────────────────────── */
+.hm-window {
+  border: 1px solid var(--ds-border);
+  background: var(--ds-card);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 40px 70px -48px var(--ds-shadow), 0 2px 0 -1px var(--ds-border);
+}
+
+.hm-window__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.2rem;
+  border-bottom: 1px solid var(--ds-border);
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.hm-window__bar b {
+  color: var(--ds-text);
+  font-weight: 600;
+}
+
+.hm-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.hm-metrics > div {
+  padding: 1.35rem 1.2rem 1.25rem;
+}
+
+.hm-metrics > div + div {
+  border-left: 1px solid var(--ds-border);
+}
+
+.hm-metric__v {
+  font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+  font-weight: 330;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-metric__v small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ds-muted);
+  margin-left: 0.2rem;
+}
+
+.hm-metric__l {
+  margin-top: 0.55rem;
+  font-size: 0.78rem;
+  color: var(--ds-muted);
+}
+
+.hm-rows > * {
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.95rem 1.2rem;
+  border-bottom: 1px solid var(--ds-border);
+  font-size: 0.9rem;
+}
+
+.hm-rows > *:last-child {
+  border-bottom: 0;
+}
+
+.hm-skill {
+  grid-template-columns: minmax(0, 8rem) minmax(1.5rem, 1fr) minmax(3.5rem, auto);
+  gap: 0.75rem;
+}
+
+.hm-skill > span:last-child {
+  text-align: right;
+  font-size: 0.8125rem;
+  color: var(--ds-muted);
+}
+
+.hm-meter {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ds-border);
+  overflow: hidden;
+}
+
+.hm-meter > i {
+  display: block;
+  height: 100%;
+  width: var(--w, 50%);
+  border-radius: inherit;
+  background: var(--ds-primary);
+}
+
+.hm-meter--gap > i {
+  background: var(--ds-accent);
+}
+
+/* ── Interview room (inside the ink section) ────────── */
+.hm-room {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid var(--ds-ink-border);
+  background: var(--ds-ink-raised);
+  border-radius: 16px;
+  padding: 0.75rem;
+}
+
+.hm-room__stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.hm-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: var(--ds-ink);
+  border: 1px solid var(--ds-ink-border);
+}
+
+.hm-avatar {
+  display: grid;
+  place-items: center;
+  width: clamp(3.25rem, 7vw, 5.25rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--ds-ink-border);
+  font-size: clamp(1rem, 1.8vw, 1.5rem);
+  font-weight: 350;
+  color: var(--ds-on-ink);
+}
+
+.hm-tile__name {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.6rem;
+  font-size: 0.78rem;
+  color: var(--ds-on-ink-muted);
+}
+
+.hm-tile--speaking {
+  border-color: var(--ds-lamp);
+}
+
+.hm-captions {
+  border: 1px solid var(--ds-ink-border);
+  background: var(--ds-ink);
+  border-radius: 10px;
+  padding: 0.9rem 1.05rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.hm-captions__bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.7rem;
+  font-size: 0.75rem;
+  color: var(--ds-on-ink-muted);
+}
+
+.hm-captions__bar b {
+  color: var(--ds-on-ink);
+  font-weight: 600;
+}
+
+.hm-captions p + p {
+  margin-top: 0.45rem;
+}
+
+.hm-captions em {
+  font-style: normal;
+  margin-right: 0.5rem;
+  color: var(--ds-lamp);
+  font-weight: 600;
+}
+
+.hm-captions .is-interim {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+/* ── Job agent rows ─────────────────────────────────── */
+.hm-job {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.hm-job b {
+  display: block;
+  font-weight: 560;
+}
+
+.hm-job small {
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+}
+
+.hm-fit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 1.5rem;
+  font-weight: 330;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-fit small {
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+/* ── Candidate compare ──────────────────────────────── */
+.hm-compare {
+  grid-template-columns: minmax(5.5rem, 1.2fr) 3.25rem minmax(0, 1.7fr) 6.75rem;
+}
+
+.hm-compare > :last-child {
+  justify-self: end;
+}
+
+.hm-compare--head {
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+  padding-block: 0.7rem;
+  background: var(--ds-bg);
+}
+
+.hm-compare b {
+  font-weight: 560;
+}
+
+@media (max-width: 560px) {
+  .hm-compare {
+    grid-template-columns: minmax(0, 1fr) 3rem 6.75rem;
+  }
+  .hm-compare > .hm-meter,
+  .hm-compare--head > :nth-child(3) {
+    display: none;
+  }
+}
+
+.hm-pill {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--ds-border-strong);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* ── Capability index ───────────────────────────────── */
+.hm-index {
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+  border-bottom: 1px solid var(--ds-border-strong);
+}
+
+.hm-index > li {
+  display: grid;
+  gap: 0.6rem 3rem;
+  padding: 1.9rem 0;
+  border-top: 1px solid var(--ds-border-strong);
+  transition: padding-left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 800px) {
+  .hm-index > li {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: baseline;
+  }
+}
+
+.hm-index > li:hover {
+  padding-left: 0.9rem;
+}
+
+.hm-index h3 {
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  font-weight: 430;
+  letter-spacing: -0.024em;
+  line-height: 1.1;
+  transition: color 0.25s ease;
+}
+
+.hm-index > li:hover h3 {
+  color: var(--ds-primary-text, var(--ds-primary));
+}
+
+.hm-index p {
+  color: var(--ds-muted);
+  max-width: 44ch;
+  line-height: 1.55;
+}
+
+/* ── Counting numbers (final value is the default) ──── */
+@property --n {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.hm-count {
+  --n: var(--to, 0);
+  counter-reset: hm-n var(--n);
+}
+
+.hm-count::before {
+  content: counter(hm-n);
+}
+
+/* ── Closing ────────────────────────────────────────── */
+.hm-close {
+  padding-block: clamp(5rem, 12vw, 11rem);
+}
+
+.hm-close .hm-display {
+  max-width: 20ch;
+}
+
+/* ── Motion (only when the visitor allows it) ───────── */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hm-rise {
+    from { opacity: 0; transform: translateY(22px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hm-rise {
+    animation: hm-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes hm-draw-x {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes hm-draw-y {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+
+  @keyframes hm-lift {
+    from { opacity: 0; transform: translateY(56px) scale(0.975); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes hm-fade-up {
+    from { opacity: 0; transform: translateY(26px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes hm-grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes hm-count {
+    from { --n: 0; }
+  }
+
+  @supports (animation-timeline: view()) {
+    .hm-copy > *,
+    .hm-index > li,
+    .hm-section > .hm-wrap > .hm-h2,
+    .hm-close .hm-display,
+    .hm-close .hm-actions {
+      animation: hm-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 4% entry 55%;
+    }
+    .hm-copy > :nth-child(2) { animation-range: entry 10% entry 62%; }
+    .hm-copy > :nth-child(3) { animation-range: entry 16% entry 70%; }
+
+    .hm-window,
+    .hm-room {
+      animation: hm-lift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    /* Every item finishes by the time it is fully on screen, so nothing is ever stuck half-drawn. */
+    .hm-rows > li,
+    .hm-captions p {
+      animation: hm-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    .hm-meter > i {
+      transform-origin: left center;
+      animation: hm-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    .hm-count {
+      animation: hm-count linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+
+  @keyframes hm-speak {
+    0%, 100% { border-color: var(--ds-ink-border); }
+    40%, 60% { border-color: var(--ds-lamp); }
+  }
+
+  .hm-tile--speaking {
+    animation: hm-speak 3.6s ease-in-out infinite;
+  }
+
+  @keyframes hm-caret {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+
+  .hm-captions .is-interim::after {
+    content: "|";
+    margin-left: 0.15rem;
+    animation: hm-caret 1s steps(2, jump-none) infinite;
+  }
+}

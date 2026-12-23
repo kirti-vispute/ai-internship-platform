@@ -65,7 +65,6 @@ export default function InternApplicationsPage() {
           <DashboardPageHeader
             eyebrow="Internships"
             title="My Applications"
-            subtitle="Track pipeline stages, interviews, and recruiter feedback."
             actions={
               <>
                 <ReportDownloadButton reportKey="application-history" label="Application History PDF" />
@@ -77,7 +76,7 @@ export default function InternApplicationsPage() {
           />
 
           {shouldBlockPageContent(applications) && loading && <SkeletonList rows={3} />}
-          {error && <div className="rounded-xl border border-[var(--ds-danger)]/30 bg-[var(--ds-danger-bg)] p-4 text-sm text-[var(--ds-danger)]">{error}</div>}
+          {error && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_30%,transparent)] bg-[var(--ds-danger-bg)] p-4 text-sm text-[var(--ds-danger)]">{error}</div>}
 
           {!loading && !error && applications.length === 0 && (
             <BrandedEmptyState preset={BRANDED_EMPTY_STATES.applications} presetKey="applications" />
@@ -91,25 +90,11 @@ export default function InternApplicationsPage() {
                   title={app.internship?.role || "Internship"}
                   subtitle={`${app.internship?.company?.companyName || "Company"}${app.internship?.location ? ` - ${app.internship.location}` : ""}`}
                 >
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="surface-subtle px-3 py-2.5">
-                      <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Current Status</p>
-                      <div className="mt-1">
-                        <StatusBadge status={app.status} />
-                      </div>
-                    </div>
-                    <div className="surface-subtle px-3 py-2.5">
-                      <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Applied On</p>
-                      <p className="mt-1 text-sm font-semibold text-[var(--ds-text)]">{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "-"}</p>
-                    </div>
-                    <div className="surface-subtle px-3 py-2.5">
-                      <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Relevance Score</p>
-                      <p className="mt-1 text-sm font-semibold text-[var(--ds-text)]">{app.relevanceScore ?? app.matchScore ?? 0}%</p>
-                    </div>
-                    <div className="surface-subtle px-3 py-2.5">
-                      <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Work Mode / Location</p>
-                      <p className="mt-1 text-sm font-semibold text-[var(--ds-text)]">{app.internship?.location || "Not specified"}</p>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--ds-muted)]">
+                    <StatusBadge status={app.status} />
+                    <span>Applied {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "-"}</span>
+                    <span aria-hidden>·</span>
+                    <span>{app.relevanceScore ?? app.matchScore ?? 0}% relevance</span>
                   </div>
                   <div className="mt-4">
                     <ApplicationPipelineStepper status={app.status} compact />

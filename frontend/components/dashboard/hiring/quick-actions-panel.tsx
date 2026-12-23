@@ -18,45 +18,44 @@ export function QuickActionsPanel({ canPostJob, isExecutive, onViewAllApplicatio
     <CompanyDashboardSection
       id="hiring-actions"
       title="Quick Actions"
-      description={isExecutive ? "Strategic oversight and hiring controls." : "What should I do next?"}
     >
       <CompanyDashboardPanelCard>
         <div className="flex flex-col gap-2">
           {canPostJob ? (
-            <Button href="/dashboard/company/hiring/post" size="sm" className="w-full justify-start">
+            <Button href="/dashboard/company/hiring/post" size="sm" className="w-full !justify-start text-left">
               <AppIcon icon={FilePlus2} size="sm" />
               Create Internship
             </Button>
           ) : null}
-          <Button type="button" size="sm" variant="secondary" className="w-full justify-start" onClick={onScheduleInterviews}>
+          <Button type="button" size="sm" variant="ghost" className="w-full !justify-start text-left" onClick={onScheduleInterviews}>
             <AppIcon icon={CalendarClock} size="sm" />
             Schedule Interview
           </Button>
-          <Button type="button" size="sm" variant="secondary" className="w-full justify-start" onClick={onViewAllApplications}>
+          <Button type="button" size="sm" variant="ghost" className="w-full !justify-start text-left" onClick={onViewAllApplications}>
             <AppIcon icon={Users} size="sm" />
             Review Candidates
           </Button>
           <ResumeZipDownloadButton
             label="Download All Resumes"
-            variant="secondary"
+            variant="ghost"
             size="sm"
-            className="w-full justify-start"
+            className="h-auto min-h-9 w-full !justify-start py-2 text-left"
           />
-          <Button href="/dashboard/company/chat" size="sm" variant="secondary" className="w-full justify-start">
+          <Button href="/dashboard/company/chat" size="sm" variant="ghost" className="w-full !justify-start text-left">
             <AppIcon icon={MessageSquare} size="sm" />
             Messages
           </Button>
-          <Button href="/dashboard/company/hiring/calendar" size="sm" variant="secondary" className="w-full justify-start">
+          <Button href="/dashboard/company/hiring/calendar" size="sm" variant="ghost" className="w-full !justify-start text-left">
             <AppIcon icon={Calendar} size="sm" />
             Calendar
           </Button>
           {isExecutive ? (
             <>
-              <Button href="/dashboard/company/analytics/company" size="sm" variant="secondary" className="w-full justify-start">
+              <Button href="/dashboard/company/analytics/company" size="sm" variant="ghost" className="w-full !justify-start text-left">
                 <AppIcon icon={BarChart3} size="sm" />
                 View Company Analytics
               </Button>
-              <Button href="/dashboard/company/team/recruiters" size="sm" variant="secondary" className="w-full justify-start">
+              <Button href="/dashboard/company/team/recruiters" size="sm" variant="ghost" className="w-full !justify-start text-left">
                 <AppIcon icon={UsersRound} size="sm" />
                 Manage HR Team
               </Button>

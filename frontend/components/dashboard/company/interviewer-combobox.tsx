@@ -122,7 +122,7 @@ export function InterviewerCombobox({
               onMouseEnter={() => setHighlighted(index)}
               className={cn(
                 "flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[var(--ds-text-secondary)]",
-                index === highlighted && "bg-[var(--ds-info-bg)] text-[var(--ds-primary-text)]"
+                index === highlighted && "bg-[rgba(var(--ds-primary-rgb),0.1)] text-[var(--ds-primary-text)]"
               )}
             >
               <AppIcon icon={UserRound} size="xs" />

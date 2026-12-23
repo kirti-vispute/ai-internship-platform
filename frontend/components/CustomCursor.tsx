@@ -167,14 +167,14 @@ export function CustomCursor() {
 
       let scale = 1;
       let ringOpacity = 0.7;
-      let ringColor = "rgba(56,189,248,0.7)";
+      let ringColor = "rgba(var(--ds-primary-rgb),0.5)";
       if (hoverState === "link") {
         scale = 1.35;
         ringOpacity = 0.92;
       } else if (hoverState === "button") {
         scale = 1.6;
         ringOpacity = 0.96;
-        ringColor = "rgba(99,102,241,0.78)";
+        ringColor = "rgba(var(--ds-primary-rgb),0.78)";
       } else if (hoverState === "card") {
         scale = 1.25;
         ringOpacity = 0.86;
@@ -233,7 +233,7 @@ export function CustomCursor() {
     <>
       <div
         ref={ringRef}
-        className="pointer-events-none fixed left-0 top-0 z-[140] hidden h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--ds-primary)]/70 bg-[var(--ds-primary)]/10 shadow-[0_0_28px_color-mix(in_srgb,var(--ds-primary)_35%,transparent)] backdrop-blur sm:block"
+        className="pointer-events-none fixed left-0 top-0 z-[140] hidden h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color:color-mix(in_srgb,var(--ds-primary)_70%,transparent)] bg-[color:color-mix(in_srgb,var(--ds-primary)_10%,transparent)] shadow-[0_0_28px_color-mix(in_srgb,var(--ds-primary)_35%,transparent)] backdrop-blur sm:block"
         aria-hidden="true"
       />
       <div
@@ -254,7 +254,7 @@ export function CustomCursor() {
           ref={(el) => {
             trailRefs.current[index] = el;
           }}
-          className="pointer-events-none fixed left-0 top-0 z-[139] hidden h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--ds-primary)]/70 blur-[1px] sm:block"
+          className="pointer-events-none fixed left-0 top-0 z-[139] hidden h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:color-mix(in_srgb,var(--ds-primary)_70%,transparent)] blur-[1px] sm:block"
           aria-hidden="true"
         />
       ))}

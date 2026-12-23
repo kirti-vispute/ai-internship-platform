@@ -24,7 +24,7 @@ export function Sticker3D({ emoji, size = "sm", className, interactive = true, t
       className={cn(
         "sticker-3d relative inline-flex select-none items-center justify-center rounded-2xl",
         "bg-gradient-to-br from-[var(--ds-surface)] via-[var(--ds-surface)] to-[var(--ds-surface-raised)]",
-        "shadow-[0_4px_0_0_rgba(15,23,42,0.12),0_10px_24px_-8px_rgba(59,130,246,0.45)]",
+        "shadow-[0_4px_0_0_rgba(15,23,42,0.12),0_10px_24px_-8px_rgba(var(--ds-primary-rgb),0.45)]",
         "ring-1 ring-[var(--ds-border)]",
         interactive &&
           "transition duration-200 ease-out hover:-translate-y-0.5 hover:scale-105 hover:shadow-[0_6px_0_0_rgba(15,23,42,0.14),0_16px_28px_-10px_rgba(99,102,241,0.55)] active:translate-y-0 active:scale-100",

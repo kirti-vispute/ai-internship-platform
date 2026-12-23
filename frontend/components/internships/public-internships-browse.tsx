@@ -12,7 +12,9 @@ import { fetchPublicInternships, type InternshipListing } from "@/lib/public-int
 import { normalizeSkillList, normalizeSkillValue } from "@/lib/skill-normalizer";
 
 const card =
-  "block rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)]";
+  "block rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)] p-5 transition-colors duration-200 hover:border-[var(--ds-border-strong)]";
+
+const formatStipend = (value: string) => (/^\d+$/.test(value) ? `₹${Number(value).toLocaleString("en-IN")}` : value);
 
 export function PublicInternshipsBrowse() {
   const [internships, setInternships] = useState<InternshipListing[]>([]);
@@ -70,29 +72,27 @@ export function PublicInternshipsBrowse() {
 
       <div className="container-shell py-12 sm:py-16">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Opportunities</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Browse internships &amp; jobs</h1>
+          <h1 className="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">Browse internships &amp; jobs</h1>
           <p className="mt-3 text-sm text-[var(--ds-muted)]">
             Open roles from verified companies. Anyone can browse — sign in as an intern to apply.
           </p>
         </div>
 
-        <div className="mt-8 grid gap-3 sm:grid-cols-3">
+        <div className="mt-8 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_10rem]">
           <SearchInput
             value={query}
             onValueChange={setQuery}
             placeholder="Search by role, company, or skill"
-            containerClassName="sm:col-span-3"
           />
           <input
             value={filterLocation}
             onChange={(event) => setFilterLocation(event.target.value)}
             placeholder="Filter by location"
             aria-label="Filter by location"
-            className="surface-subtle w-full px-3 py-2 text-sm"
+            className="ds-input"
           />
           <select
-            className="surface-subtle w-full px-3 py-2 text-sm"
+            className="ds-select"
             value={filterMode}
             aria-label="Filter by work mode"
             onChange={(event) => setFilterMode(event.target.value)}
@@ -107,7 +107,7 @@ export function PublicInternshipsBrowse() {
         <div className="mt-8">
           {loading && <SkeletonList rows={5} />}
           {!loading && error && (
-            <div className="rounded-xl border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">
+            <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">
               {error}
             </div>
           )}
@@ -133,8 +133,10 @@ export function PublicInternshipsBrowse() {
                         {item.location}
                       </span>
                     )}
-                    {item.mode && <span className="capitalize">{item.mode}</span>}
-                    {item.stipend && <span>{item.stipend}</span>}
+                    {item.mode && item.mode.toLowerCase() !== String(item.location || "").toLowerCase() && (
+                      <span className="capitalize">{item.mode}</span>
+                    )}
+                    {item.stipend && <span className="font-medium text-[var(--ds-text)]">{formatStipend(item.stipend)}</span>}
                   </div>
                   {(item.skillsRequired || []).length > 0 && (
                     <p className="mt-3 line-clamp-1 text-xs text-[var(--ds-text-secondary)]">

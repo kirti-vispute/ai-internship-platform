@@ -55,11 +55,7 @@ export function PipelineOverview({ applications, variant = "standard", onStageCl
       id={sectionId}
       icon={GitBranch}
       title="Hiring Pipeline"
-      description={
-        variant === "pipeline"
-          ? "Applied → Reviewed → Shortlisted → Interview → Selected. Click a stage to view its candidates."
-          : "Track conversion from applied to selected with live stage counts."
-      }
+      description={variant === "pipeline" ? "Click a stage to view its candidates." : undefined}
     >
       {applications.length === 0 ? (
         <CompanyDashboardEmptyState title="Pipeline fills in once applications arrive." />
@@ -111,7 +107,6 @@ export function PipelineOverview({ applications, variant = "standard", onStageCl
                 <CompanyDashboardMetricTile
                   label={stage.label}
                   value={value}
-                  className="text-center"
                   hint={index === 0 ? "Top of funnel" : `${conversion}% conversion`}
                 />
               );

@@ -22,13 +22,13 @@ export function CareerSetuLogo({
     <span
       className={cn(
         "inline-flex items-center gap-2.5",
-        interactive && "transition duration-200 hover:scale-[1.02]",
+        interactive && "transition-opacity duration-200 hover:opacity-80",
         className
       )}
     >
       <BrandMark size={34} priority />
       {showWordmark && (
-        <span className="text-lg font-extrabold tracking-tight text-ink dark:text-slate-100">{BRAND_NAME}</span>
+        <span className="text-lg font-semibold tracking-[-0.02em] text-ink dark:text-slate-100">{BRAND_NAME}</span>
       )}
     </span>
   );

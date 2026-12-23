@@ -155,7 +155,7 @@ export default function SearchInternshipsPage() {
 
   return (
     <>
-      <SectionPanel title="Search Internships" subtitle="Explore active internships from verified company postings.">
+      <SectionPanel title="Search Internships">
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <SearchInput
@@ -186,9 +186,9 @@ export default function SearchInternshipsPage() {
             </div>
 
             {shouldBlockPageContent(internships) && loading && <SkeletonList rows={4} />}
-            {error && <div className="rounded-xl border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</div>}
-            {!error && applyError && <div className="rounded-xl border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{applyError}</div>}
-            {!error && applySuccess && <div className="rounded-xl border border-[var(--ds-success)]/40 bg-[var(--ds-success-bg)] px-4 py-3 text-sm text-[var(--ds-success)]">{applySuccess}</div>}
+            {error && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</div>}
+            {!error && applyError && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{applyError}</div>}
+            {!error && applySuccess && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-success)_40%,transparent)] bg-[var(--ds-success-bg)] px-4 py-3 text-sm text-[var(--ds-success)]">{applySuccess}</div>}
 
             {!loading && !error && internships.length === 0 && (
               <EmptyState
@@ -227,19 +227,19 @@ export default function SearchInternshipsPage() {
             )}
 
             {!error && filtered.length > 0 && (
-              <div className="space-y-2">
+              <div className="divide-y divide-[var(--ds-border)]">
                 {filtered.map((item) => {
                   const internshipId = item._id;
                   const alreadyApplied = appliedInternshipIds.has(internshipId);
                   const isSaved = savedInternshipIds.has(internshipId);
                   return (
-                    <div key={internshipId} className="surface-subtle px-4 py-3">
+                    <div key={internshipId} className="py-4 last:pb-0">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="text-sm font-semibold text-[var(--ds-text)]">{item.role}</p>
                             {typeof item.matchPercent === "number" && (
-                              <span className="rounded-full bg-[var(--ds-info-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--ds-primary-text)]">
+                              <span className="rounded-full bg-[rgba(var(--ds-primary-rgb),0.1)] px-2 py-0.5 text-xs font-semibold text-[var(--ds-primary-text)]">
                                 {item.matchPercent}% match
                               </span>
                             )}

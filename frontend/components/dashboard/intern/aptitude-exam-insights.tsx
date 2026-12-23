@@ -1,112 +1,121 @@
 "use client";
 
 import { useMemo } from "react";
+import { Clock } from "lucide-react";
+import { AppIcon } from "@/components/icons/app-icon";
 import { APTITUDE_SECTIONS } from "@/lib/data/aptitude-tests";
-import { formatDuration, getQuestionsForSection, MARKS, type AptitudeSectionKey } from "@/lib/aptitude-test-engine";
-import type { AptitudeTestSet } from "@/lib/data/aptitude-tests";
+import { formatDuration, type AptitudeSectionKey } from "@/lib/aptitude-test-engine";
+import type { AptitudeQuestion } from "@/lib/data/aptitude-tests";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  test: AptitudeTestSet;
+  /** Questions in exam order. */
+  questions: AptitudeQuestion[];
   answers: Record<string, number | null>;
+  markedIds: Set<string>;
+  currentIndex: number;
   sectionSpent: Record<AptitudeSectionKey, number>;
-  currentSection: AptitudeSectionKey;
-  remainingSeconds: number;
-  collapsed?: boolean;
-  onToggle?: () => void;
+  sectionAllowedSeconds: Record<AptitudeSectionKey, number>;
+  onJump: (index: number) => void;
 };
 
-function liveScore(test: AptitudeTestSet, answers: Record<string, number | null>): number {
-  let score = 0;
-  for (const q of test.questions) {
-    const selected = answers[q.id];
-    if (selected == null || selected < 0) continue;
-    const marks = q.marks ?? MARKS[q.difficulty];
-    if (selected === q.correctIndex) score += marks;
-    else score -= q.difficulty === "Hard" ? 0.5 : 0.25;
-  }
-  return Math.max(0, Math.round(score * 100) / 100);
-}
+const LEGEND = [
+  { label: "Current", className: "border-[var(--ds-primary)] bg-[var(--ds-primary)]" },
+  {
+    label: "Answered",
+    className: "border-[color:color-mix(in_srgb,var(--ds-primary)_40%,transparent)] bg-[rgba(var(--ds-primary-rgb),0.12)]"
+  },
+  { label: "Not answered", className: "border-[var(--ds-border)]" },
+  { label: "Marked", className: "border-[var(--ds-border)] after:absolute after:right-0 after:top-0 after:h-1.5 after:w-1.5 after:rounded-full after:bg-[var(--ds-warning)]" }
+];
 
 export function AptitudeExamInsights({
-  test,
+  questions,
   answers,
+  markedIds,
+  currentIndex,
   sectionSpent,
-  currentSection,
-  remainingSeconds,
-  collapsed,
-  onToggle
+  sectionAllowedSeconds,
+  onJump
 }: Props) {
-  const score = useMemo(() => liveScore(test, answers), [test, answers]);
-  const maxScore = useMemo(
-    () => test.questions.reduce((s, q) => s + (q.marks ?? MARKS[q.difficulty]), 0),
-    [test]
-  );
-  const sectionStats = useMemo(
+  const groups = useMemo(
     () =>
-      APTITUDE_SECTIONS.map((section) => {
-        const qs = getQuestionsForSection(test, section.key);
-        return { section, total: qs.length, done: qs.filter((q) => answers[q.id] != null).length };
-      }),
-    [test, answers]
+      APTITUDE_SECTIONS.map((section) => ({
+        section,
+        items: questions.flatMap((question, index) => (question.section === section.key ? [{ question, index }] : []))
+      })),
+    [questions]
   );
-  const timeUsed = test.durationMinutes * 60 - remainingSeconds;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 md:max-lg:mb-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ds-muted)]">
-          Insights
-        </p>
-        {onToggle ? (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={!collapsed}
-            aria-controls="aptitude-exam-insights-body"
-            className="text-[11px] font-medium text-[var(--ds-muted)] lg:hidden"
-          >
-            {collapsed ? "Show" : "Hide"}
-          </button>
-        ) : null}
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-sm font-semibold text-[var(--ds-text)]">Question palette</h2>
+        <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+          {LEGEND.map((entry) => (
+            <li key={entry.label} className="flex items-center gap-1.5 text-xs text-[var(--ds-muted)]">
+              <span className={cn("relative inline-block h-3.5 w-3.5 shrink-0 rounded border", entry.className)} />
+              {entry.label}
+            </li>
+          ))}
+        </ul>
       </div>
 
-      <div id="aptitude-exam-insights-body" className={cn(collapsed && "hidden md:max-lg:hidden", "space-y-4")}>
-        <div className="rounded-lg border border-[var(--ds-border)] px-3 py-2">
-          <p className="text-[11px] text-[var(--ds-muted)]">Live score</p>
-          <p className="text-lg font-semibold tabular-nums text-[var(--ds-text)]">
-            {score}/{maxScore}
-          </p>
-        </div>
+      {groups.map(({ section, items }) => {
+        const done = items.filter(({ question }) => answers[question.id] != null).length;
+        const spent = sectionSpent[section.key];
+        const allowed = sectionAllowedSeconds[section.key];
+        const over = spent > allowed;
 
-        <div className="rounded-lg border border-[var(--ds-border)] px-3 py-2">
-          <p className="text-[11px] text-[var(--ds-muted)]">Time spent</p>
-          <p className="text-sm font-medium tabular-nums text-[var(--ds-text)]">
-            {formatDuration(timeUsed)}
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-[11px] font-medium text-[var(--ds-muted)]">Sections</p>
-          {sectionStats.map(({ section, total, done }) => {
-            const active = section.key === currentSection;
-            return (
-              <div
-                key={section.key}
-                className={cn(
-                  "flex items-center justify-between rounded-md px-2 py-1.5 text-xs",
-                  active ? "bg-[var(--ds-info-bg)]" : ""
-                )}
-              >
-                <span className="font-medium text-[var(--ds-text-secondary)]">{section.shortLabel}</span>
-                <span className="tabular-nums text-[var(--ds-muted)]">
-                  {done}/{total}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+        return (
+          <section key={section.key} aria-label={section.label}>
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="text-xs font-semibold text-[var(--ds-text)]">{section.label}</h3>
+              <span className="text-xs tabular-nums text-[var(--ds-muted)]">
+                {done}/{items.length}
+              </span>
+            </div>
+            <p
+              className={cn(
+                "mt-1 flex items-center gap-1 text-xs tabular-nums",
+                over ? "text-[var(--ds-warning)]" : "text-[var(--ds-muted)]"
+              )}
+            >
+              <AppIcon icon={Clock} size="xs" className={over ? "!text-[var(--ds-warning)]" : undefined} />
+              {formatDuration(spent)} / {formatDuration(allowed)} suggested
+            </p>
+            <div className="mt-2 grid grid-cols-5 gap-1.5">
+              {items.map(({ question, index }) => {
+                const answered = answers[question.id] != null;
+                const marked = markedIds.has(question.id);
+                const current = index === currentIndex;
+                return (
+                  <button
+                    key={question.id}
+                    type="button"
+                    onClick={() => onJump(index)}
+                    aria-current={current ? "step" : undefined}
+                    aria-label={`Question ${index + 1}, ${answered ? "answered" : "not answered"}${marked ? ", marked for review" : ""}`}
+                    className={cn(
+                      "relative flex h-9 items-center justify-center rounded-md border text-xs font-semibold tabular-nums transition-colors",
+                      current
+                        ? "border-[var(--ds-primary)] bg-[var(--ds-primary)] text-[var(--ds-on-primary)]"
+                        : answered
+                          ? "border-[color:color-mix(in_srgb,var(--ds-primary)_40%,transparent)] bg-[rgba(var(--ds-primary-rgb),0.12)] text-[var(--ds-text)] hover:bg-[rgba(var(--ds-primary-rgb),0.2)]"
+                          : "border-[var(--ds-border)] text-[var(--ds-muted)] hover:bg-[var(--ds-surface-hover)]"
+                    )}
+                  >
+                    {index + 1}
+                    {marked ? (
+                      <span aria-hidden className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-[var(--ds-warning)]" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

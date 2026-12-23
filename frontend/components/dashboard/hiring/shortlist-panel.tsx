@@ -72,7 +72,6 @@ export function ShortlistPanel({
       data-feature="company_dashboard_shortlist_interview_workflow_v2"
       icon={UserCheck}
       title="Shortlisted Candidates"
-      description="Candidates ready for the next hiring stage. Schedule interviews to move them forward."
     >
       {shortlisted.length === 0 ? (
         <CompanyDashboardEmptyState title="Shortlisted candidates will appear here once you move applicants into the shortlist stage." />
@@ -105,7 +104,7 @@ export function ShortlistPanel({
                     </div>
                     {evaluation ? (
                       <div className="text-right">
-                        <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[var(--ds-gradient-from)]/20 to-[var(--ds-gradient-to)]/20 text-sm font-bold text-[var(--ds-primary-text)] ring-1 ring-[var(--ds-primary)]/30">
+                        <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[var(--ds-gradient-from)]/20 to-[var(--ds-gradient-to)]/20 text-sm font-bold text-[var(--ds-primary-text)] ring-1 ring-[color:color-mix(in_srgb,var(--ds-primary)_30%,transparent)]">
                           {evaluation.overallScore}
                         </div>
                         <p className="mt-1 text-[10px] text-[var(--ds-muted)]">Conf. {evaluation.confidenceScore}%</p>

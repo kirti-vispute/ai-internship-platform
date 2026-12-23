@@ -177,7 +177,7 @@ export function AdminCertificationReview() {
         />
       ) : (
         <>
-          <Table className="min-w-[900px]">
+          <Table className="min-w-[760px] [&_td]:!px-2 [&_th]:!px-2">
             <TableHead>
               <TableCell as="th">Student</TableCell>
               <TableCell as="th">Certification</TableCell>
@@ -219,11 +219,11 @@ export function AdminCertificationReview() {
                     ) : null}
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-nowrap items-center gap-1">
                       <Button
                         type="button"
                         size="sm"
-                        variant="secondary"
+                        variant="ghost"
                         onClick={() => preview(item)}
                         aria-label={`Preview ${item.courseName}`}
                       >
@@ -232,7 +232,7 @@ export function AdminCertificationReview() {
                       <Button
                         type="button"
                         size="sm"
-                        variant="secondary"
+                        variant="ghost"
                         onClick={() => download(item)}
                         aria-label={`Download ${item.courseName}`}
                       >

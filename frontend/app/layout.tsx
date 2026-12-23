@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Inter } from "next/font/google";
+import { Public_Sans } from "next/font/google";
 import { MotionConfig } from "framer-motion";
 import { CursorMount } from "@/components/cursor-mount";
 import { ToastProvider } from "@/components/ui/toast";
@@ -14,9 +14,11 @@ import "./globals.css";
 import "./platform-design-system.css";
 import "./readability.css";
 
-const inter = Inter({
+// One family for the whole product. Weights are set per role (light display,
+// medium interface text) rather than by loading a second typeface.
+const publicSans = Public_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-sans-ui",
   display: "swap"
 });
 
@@ -112,7 +114,7 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const nonce = (await headers()).get("x-nonce") || undefined;
   return (
-    <html lang="en" className="dark" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" className={`dark ${publicSans.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <ThemeInitScript nonce={nonce} />
         <script
@@ -129,7 +131,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`internai-platform ${inter.variable} font-sans text-[var(--ds-text,#e5e7eb)] antialiased [text-rendering:optimizeLegibility]`}
+        className={`internai-platform text-[var(--ds-text,#e5e7eb)] antialiased [text-rendering:optimizeLegibility]`}
         suppressHydrationWarning
       >
         <a

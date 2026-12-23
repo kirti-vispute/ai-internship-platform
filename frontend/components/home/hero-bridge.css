@@ -1,0 +1,115 @@
+/* Bridge illustration (hb-*): shared by the home hero and the sign-in panel. */
+.hb-ink {
+  stroke: var(--ds-text);
+  fill: none;
+}
+
+.hb-ping {
+  opacity: 0;
+}
+
+.hb-soft {
+  stroke: var(--ds-muted);
+  fill: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hb-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .hb-draw {
+    stroke-dasharray: 1;
+    animation: hb-draw 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+  }
+
+  @keyframes hb-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .hb-fade {
+    animation: hb-fade 1s ease-out 0.9s both;
+  }
+
+  @keyframes hb-hang {
+    from { opacity: 0; transform: scaleY(0); }
+    to { opacity: 1; transform: scaleY(1); }
+  }
+
+  .hb-hang {
+    transform-box: fill-box;
+    transform-origin: top;
+    animation: hb-hang 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes hb-water {
+    to { stroke-dashoffset: -64; }
+  }
+
+  .hb-water {
+    stroke-dasharray: 18 46;
+    animation: hb-water 7s linear infinite;
+  }
+
+  @keyframes hb-twinkle {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+
+  .hb-lamp {
+    animation: hb-twinkle 3.2s ease-in-out infinite;
+  }
+
+  /* One resume crosses every 10s; nodes and windows answer in turn. */
+  @keyframes hb-travel {
+    0%, 6% { transform: translateX(0); }
+    86%, 100% { transform: translateX(780px); }
+  }
+
+  @keyframes hb-travel-fade {
+    0%, 6% { opacity: 0; }
+    9%, 83% { opacity: 1; }
+    88%, 100% { opacity: 0; }
+  }
+
+  .hb-traveler {
+    animation: hb-travel 10s linear 2.2s infinite;
+  }
+
+  .hb-traveler > g {
+    animation: hb-travel-fade 10s linear 2.2s infinite backwards;
+  }
+
+  @keyframes hb-ping {
+    0% { opacity: 0.8; transform: scale(1); }
+    16% { opacity: 0; transform: scale(3.4); }
+    100% { opacity: 0; transform: scale(3.4); }
+  }
+
+  .hb-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hb-ping 10s ease-out infinite;
+  }
+
+  @keyframes hb-node-on {
+    0%, 100% { fill: var(--ds-card); }
+    3%, 24% { fill: var(--ds-lamp); }
+  }
+
+  .hb-node {
+    animation: hb-node-on 10s ease-out infinite;
+  }
+
+  @keyframes hb-window {
+    0%, 100% { opacity: 0.22; }
+    3%, 20% { opacity: 1; }
+  }
+
+  .hb-windows {
+    opacity: 0.22;
+    animation: hb-window 10s ease-out infinite;
+  }
+}

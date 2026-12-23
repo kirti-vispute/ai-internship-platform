@@ -15,7 +15,10 @@ vi.mock("@/lib/job-agent-portal", async () => {
     fetchJobAgentProviderHealth: vi.fn(),
     pauseJobAgent: vi.fn(),
     resumeJobAgent: vi.fn(),
-    trackJobAgentJob: vi.fn()
+    trackJobAgentJob: vi.fn(),
+    fetchJobAgentPreferences: vi.fn(),
+    fetchJobAgentBrief: vi.fn(),
+    fetchJobAgentAnalysis: vi.fn()
   };
 });
 
@@ -25,6 +28,11 @@ const mockedFetchProviderHealth = vi.mocked(jobAgentPortal.fetchJobAgentProvider
 const mockedPause = vi.mocked(jobAgentPortal.pauseJobAgent);
 const mockedResume = vi.mocked(jobAgentPortal.resumeJobAgent);
 const mockedTrack = vi.mocked(jobAgentPortal.trackJobAgentJob);
+const mockedPreferences = vi.mocked(jobAgentPortal.fetchJobAgentPreferences);
+const mockedBrief = vi.mocked(jobAgentPortal.fetchJobAgentBrief);
+const mockedAnalysis = vi.mocked(jobAgentPortal.fetchJobAgentAnalysis);
+
+const openFilters = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: /^Filters/ }));
 
 function renderDashboard() {
   return render(
@@ -47,7 +55,7 @@ const baseStatus: JobAgentStatus = {
 function makeJob(overrides: Partial<UnifiedJob> = {}): UnifiedJob {
   return {
     id: "job-1",
-    source: "remotive",
+    source: "linkedin",
     sourceId: "ext-1",
     isInternal: false,
     title: "Frontend Engineer Intern",
@@ -86,6 +94,8 @@ function feedResponse(jobs: UnifiedJob[], pagination: { page: number; limit: num
 beforeEach(() => {
   vi.clearAllMocks();
   mockedFetchProviderHealth.mockResolvedValue([]);
+  mockedPreferences.mockResolvedValue({ preference: null, configured: false });
+  mockedBrief.mockResolvedValue({ provider: "rules", headline: "", picks: [], skillGaps: [] });
 });
 
 describe("JobAgentDashboardPage", () => {
@@ -137,6 +147,7 @@ describe("JobAgentDashboardPage", () => {
     await screen.findByText("Frontend Engineer Intern");
 
     await user.type(screen.getByPlaceholderText("e.g. Frontend Engineer"), "Backend");
+    await openFilters(user);
     await user.selectOptions(screen.getByLabelText("Work mode"), "remote");
     await user.click(screen.getByText("Entry-level only"));
     await user.click(screen.getByRole("button", { name: "Apply Filters" }));
@@ -308,37 +319,22 @@ describe("JobAgentDashboardPage", () => {
   });
 
   describe("multi-source filters and provider health", () => {
-    test("renders the Job Sources panel with a compact summary, expandable to each provider's health status", async () => {
-      const user = userEvent.setup();
+    test("says so when LinkedIn, Indeed and Naukri listings are not connected", async () => {
       mockedFetchStatus.mockResolvedValue(baseStatus);
       mockedFetchFeed.mockResolvedValue(feedResponse([], { page: 1, limit: 25, total: 0, totalPages: 0 }));
       mockedFetchProviderHealth.mockResolvedValue([
-        { source: "remotive", status: "ok", reason: "", jobsFetched: 12, lastRunAt: "2026-01-01T00:00:00.000Z", lastSuccessAt: "2026-01-01T00:00:00.000Z" },
-        { source: "naukri", status: "no_legitimate_api", reason: "no_legitimate_public_api", jobsFetched: 0, lastRunAt: null, lastSuccessAt: null }
+        { source: "linkedin", status: "needs_credentials", reason: "", jobsFetched: 0, lastRunAt: null, lastSuccessAt: null }
       ]);
-
       renderDashboard();
-
-      await screen.findByText("Job Sources");
-      const panel = screen.getByText("Job Sources").closest("section") as HTMLElement;
-      // Compact by default -- a scannable summary, not a wall of badges.
-      expect(within(panel).getByText((text) => text.includes("syncing"))).toBeInTheDocument();
-      expect(within(panel).queryByText("Remotive")).not.toBeInTheDocument();
-
-      await user.click(within(panel).getByRole("button", { expanded: false }));
-      expect(within(panel).getByText("Remotive")).toBeInTheDocument();
-      expect(within(panel).getByText("Naukri")).toBeInTheDocument();
-      expect(within(panel).getByText("Requires partnership")).toBeInTheDocument();
+      expect(await screen.findByText(/are not connected on this server yet/)).toBeInTheDocument();
     });
 
-    test("does not render the Job Sources panel when no provider health data is available", async () => {
+    test("stays quiet about sources when listings are connected", async () => {
       mockedFetchStatus.mockResolvedValue(baseStatus);
       mockedFetchFeed.mockResolvedValue(feedResponse([], { page: 1, limit: 25, total: 0, totalPages: 0 }));
-      mockedFetchProviderHealth.mockResolvedValue([]);
-
       renderDashboard();
       await screen.findByText("No matching jobs yet");
-      expect(screen.queryByText("Job Sources")).not.toBeInTheDocument();
+      expect(screen.queryByText(/are not connected on this server yet/)).not.toBeInTheDocument();
     });
 
     test("a provider-health fetch failure never blocks the rest of the dashboard from loading", async () => {
@@ -357,6 +353,7 @@ describe("JobAgentDashboardPage", () => {
       renderDashboard();
       await screen.findByText("Frontend Engineer Intern");
 
+      await openFilters(user);
       await user.selectOptions(screen.getByLabelText("Source"), "greenhouse");
       await user.click(screen.getByRole("button", { name: "Apply Filters" }));
 
@@ -372,6 +369,7 @@ describe("JobAgentDashboardPage", () => {
       renderDashboard();
       await screen.findByText("Frontend Engineer Intern");
 
+      await openFilters(user);
       await user.selectOptions(screen.getByLabelText("Category"), "internship");
       await user.click(screen.getByRole("button", { name: "Apply Filters" }));
 
@@ -390,7 +388,7 @@ describe("JobAgentDashboardPage", () => {
       expect(screen.getByText(/Posted 2 days ago/)).toBeInTheDocument();
     });
 
-    test("eligibility concerns are collapsed by default and expand on click, without hiding matched/missing skills or the explanation", async () => {
+    test("a job's details, including eligibility notes, open and close with its row", async () => {
       const user = userEvent.setup();
       mockedFetchStatus.mockResolvedValue(baseStatus);
       mockedFetchFeed.mockResolvedValue(
@@ -398,15 +396,14 @@ describe("JobAgentDashboardPage", () => {
       );
       renderDashboard();
 
-      await screen.findByText("Frontend Engineer Intern");
-      // Always visible regardless of the concerns disclosure state.
-      expect(screen.getByText("Matches: React")).toBeInTheDocument();
-      expect(screen.getByText("Missing: TypeScript")).toBeInTheDocument();
+      const row = await screen.findByRole("button", { name: /Frontend Engineer Intern/ });
+      expect(row).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByText(/wording suggests/)).toBeInTheDocument();
       expect(screen.getByText("Strong match on React experience.")).toBeInTheDocument();
 
+      await user.click(row);
+      expect(row).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByText(/wording suggests/)).not.toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: /1 eligibility note/ }));
-      expect(screen.getByText(/wording suggests/)).toBeInTheDocument();
     });
 
     test("Reset clears every filter and re-fetches the unfiltered feed", async () => {
@@ -417,6 +414,7 @@ describe("JobAgentDashboardPage", () => {
       await screen.findByText("Frontend Engineer Intern");
 
       await user.type(screen.getByPlaceholderText("e.g. Frontend Engineer"), "Backend");
+      await openFilters(user);
       await user.selectOptions(screen.getByLabelText("Work mode"), "remote");
       await user.click(screen.getByRole("button", { name: "Reset" }));
 
@@ -434,5 +432,64 @@ describe("JobAgentDashboardPage", () => {
       renderDashboard();
       expect(await screen.findByText("may be stale")).toBeInTheDocument();
     });
+  });
+});
+
+describe("JobAgentDashboardPage AI help and job-site searches", () => {
+  beforeEach(() => {
+    mockedFetchStatus.mockResolvedValue(baseStatus);
+    mockedFetchFeed.mockResolvedValue(feedResponse([makeJob()], { page: 1, limit: 25, total: 1, totalPages: 1 }));
+  });
+
+  test("shows the shortlist and can jump to a listed job", async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    mockedBrief.mockResolvedValue({
+      provider: "groq",
+      headline: "One strong React opening today.",
+      skillGaps: ["TypeScript"],
+      picks: [{ id: "job-1", source: "linkedin", sourceId: "ext-1", title: "Frontend Engineer Intern", companyName: "Acme Corp", fitScore: 82, why: "Your React work matches.", nextStep: "Apply this week." }]
+    });
+    renderDashboard();
+
+    expect(await screen.findByText("One strong React opening today.")).toBeInTheDocument();
+    expect(screen.getByText("Next: Apply this week.")).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: /Frontend Engineer Intern/ });
+    await user.click(row);
+    await user.click(screen.getByRole("button", { name: "Show job" }));
+    expect(row).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("a failed shortlist never blocks the job list", async () => {
+    mockedBrief.mockRejectedValue(new Error("rate limited"));
+    renderDashboard();
+    expect(await screen.findByText("Frontend Engineer Intern")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Act on these first")).not.toBeInTheDocument());
+  });
+
+  test("analyses one job on demand", async () => {
+    const user = userEvent.setup();
+    mockedAnalysis.mockResolvedValue({ provider: "groq", verdict: "stretch", summary: "Close, but TypeScript is missing.", strengths: ["React"], gaps: ["TypeScript"], resumeTips: [], interviewQuestions: ["How do you manage state?"] });
+    renderDashboard();
+    await screen.findByText("Frontend Engineer Intern");
+    expect(mockedAnalysis).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Analyse my fit" }));
+
+    expect(await screen.findByText("Worth a stretch")).toBeInTheDocument();
+    expect(screen.getByText("How do you manage state?")).toBeInTheDocument();
+    expect(mockedAnalysis).toHaveBeenCalledWith(expect.objectContaining({ source: "linkedin", sourceId: "ext-1" }));
+  });
+
+  test("links out to the five job sites using the saved role and location", async () => {
+    mockedPreferences.mockResolvedValue({ preference: { desiredRoles: ["Data Analyst Intern"], locations: ["Pune"] } as never, configured: true });
+    renderDashboard();
+    await screen.findByText("Frontend Engineer Intern");
+
+    expect(screen.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/jobs/search/?keywords=Data%20Analyst%20intern&location=Pune");
+    expect(screen.getByRole("link", { name: "Naukri" })).toHaveAttribute("href", "https://www.naukri.com/data-analyst-jobs-in-pune");
+    for (const name of ["Indeed", "Unstop", "HireDoor"]) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("target", "_blank");
+    }
   });
 });

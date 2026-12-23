@@ -166,7 +166,6 @@ export default function RecommendedInternshipsPage() {
       ) : (
         <SectionPanel
           title="Recommended Internships"
-          subtitle="Transparent recommendation model with separate required, preferred, and overall scoring."
         >
           {error && <p className="text-sm text-[var(--ds-danger)]">{error}</p>}
           {applyError && !error && <p className="text-sm text-[var(--ds-danger)]">{applyError}</p>}
@@ -219,13 +218,13 @@ export default function RecommendedInternshipsPage() {
           )}
 
           {!error && filteredRecommendations.length > 0 && (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[var(--ds-border)]">
               {filteredRecommendations.map((item) => {
                 const internshipId = item.internship._id;
                 const alreadyApplied = appliedInternshipIds.has(internshipId);
                 const isSaved = savedInternshipIds.has(internshipId);
                 return (
-                  <div key={internshipId} className="surface-subtle p-3.5">
+                  <div key={internshipId} className="py-4 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold text-[var(--ds-text)]">{item.internship.role}</p>
@@ -257,22 +256,16 @@ export default function RecommendedInternshipsPage() {
                       </div>
                     </div>
 
-                    <div className="mt-2 grid gap-2 text-xs text-[var(--ds-text-secondary)] sm:grid-cols-2">
-                      <div className="surface-subtle px-2.5 py-2">Required Skill Match: {item.requiredSkillMatchPercent}%</div>
-                      {item.preferredSkillMatchPercent !== null && (
-                        <div className="surface-subtle px-2.5 py-2">Preferred Skill Match: {item.preferredSkillMatchPercent}%</div>
-                      )}
-                    </div>
-
                     <p className="mt-2 text-xs text-[var(--ds-text-secondary)]">
-                      Missing required skills: {item.missingRequiredSkills.length > 0 ? item.missingRequiredSkills.join(", ") : "None"}
+                      Required skill match {item.requiredSkillMatchPercent}%
+                      {item.preferredSkillMatchPercent !== null ? ` · Preferred ${item.preferredSkillMatchPercent}%` : ""}
                     </p>
-
-                    {item.preferredSkillMatchPercent !== null && (
-                      <p className="mt-1 text-xs text-[var(--ds-text-secondary)]">
-                        Missing preferred skills: {item.missingPreferredSkills.length > 0 ? item.missingPreferredSkills.join(", ") : "None"}
-                      </p>
-                    )}
+                    {item.missingRequiredSkills.length > 0 ? (
+                      <p className="mt-1 text-xs text-[var(--ds-muted)]">Missing required skills: {item.missingRequiredSkills.join(", ")}</p>
+                    ) : null}
+                    {item.preferredSkillMatchPercent !== null && item.missingPreferredSkills.length > 0 ? (
+                      <p className="mt-1 text-xs text-[var(--ds-muted)]">Missing preferred skills: {item.missingPreferredSkills.join(", ")}</p>
+                    ) : null}
                   </div>
                 );
               })}
