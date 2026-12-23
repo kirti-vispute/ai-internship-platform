@@ -19,7 +19,7 @@ export default function MockTechnicalPage() {
       <DashboardPageHeader
         eyebrow="Learning"
         title="Mock Technical Test"
-        subtitle="550 curated LeetCode problems across 11 DSA topics — solve directly on LeetCode."
+        subtitle="550 curated LeetCode problems across 11 DSA topics. Track what you solve and run a timed mock round per topic."
       />
       <SectionPanel title="DSA Interview Question Hub">
         <MockTechnicalDsaHub />

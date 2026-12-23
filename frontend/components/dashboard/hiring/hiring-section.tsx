@@ -58,7 +58,7 @@ type HiringSectionProps = {
 const HIRING_PAGE_COPY: Record<HiringSectionFocus, { title: string; subtitle: string }> = {
   jobs: {
     title: "Active Internships",
-    subtitle: "Manage roles, pipeline, and shortlisted talent."
+    subtitle: ""
   },
   applications: {
     title: "Applicants",
@@ -172,7 +172,7 @@ export function HiringSection({
       <div className={companyDashboardStyles.pageStack}>
         <CompanyDashboardPageIntro
           title={pageCopy.title}
-          subtitle={isHrScoped && focus === "jobs" ? "Your assigned recruitment workspace." : pageCopy.subtitle}
+          subtitle={pageCopy.subtitle || undefined}
         />
 
         <CompanyDashboardMainGrid

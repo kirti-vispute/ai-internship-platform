@@ -227,23 +227,20 @@ export function QuickActions() {
 
   return (
     <ScrollReveal variant="fade-up" distance={12} once>
-      <div className={cn(cardBase, "p-5")}>
-        <h3 className="mb-4 text-sm font-semibold text-[var(--ds-text)]">Quick Actions</h3>
-        <div className="flex flex-wrap gap-2.5">
+      <div aria-label="Quick actions" role="group" className="flex flex-wrap gap-2">
           {actions.map((action, index) => (
             <Button
               key={action.href}
               href={action.href}
               type="button"
               size="sm"
-              variant={index === 0 ? "primary" : "secondary"}
+              variant={index === 0 ? "primary" : "ghost"}
               className="gap-2"
             >
               <AppIcon icon={action.icon} size="xs" className="text-current" />
               {action.label}
             </Button>
           ))}
-        </div>
       </div>
     </ScrollReveal>
   );

@@ -147,13 +147,12 @@ function MatchProgressRing({ percent, showRange, low, high }: { percent: number;
         <defs>
           <linearGradient id="matchGradient" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="var(--ds-primary)" />
-            <stop offset="50%" stopColor="var(--ds-success)" />
-            <stop offset="100%" stopColor="var(--ds-accent)" />
+            <stop offset="100%" stopColor="var(--ds-primary-hover)" />
           </linearGradient>
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="bg-gradient-to-br from-[var(--ds-primary)] via-[var(--ds-success)] to-[var(--ds-accent)] bg-clip-text text-3xl font-bold tabular-nums tracking-tight text-transparent">
+        <span className="text-3xl font-semibold tabular-nums tracking-tight text-[var(--ds-text)]">
           {showRange ? `${low}–${high}` : display}
           <span className="text-lg font-semibold text-[var(--ds-muted)]">%</span>
         </span>
@@ -349,9 +348,18 @@ export function SkillGapAnalysisPanel({
     <div className="space-y-12 text-[15px] leading-relaxed">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-lg font-semibold tracking-tight text-[var(--ds-text)]">
-          Skill Gap Analysis
-        </h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-lg font-semibold tracking-tight text-[var(--ds-text)]">
+            Skill Gap Analysis
+          </h2>
+          <AiConfidenceBadge
+            compact={gap.aiValidation.confidenceScore >= 60}
+            confidenceScore={gap.aiValidation.confidenceScore}
+            validationStatus={gap.aiValidation.validationStatus}
+            confidenceTier={gap.aiValidation.confidenceTier}
+            explanationTrace={gap.aiValidation.explanationTrace}
+          />
+        </div>
         {showRoleSelector && !internship && (
           <select
             id="sg-target-role"
@@ -373,13 +381,6 @@ export function SkillGapAnalysisPanel({
         )}
       </div>
 
-      <AiConfidenceBadge
-        confidenceScore={gap.aiValidation.confidenceScore}
-        validationStatus={gap.aiValidation.validationStatus}
-        confidenceTier={gap.aiValidation.confidenceTier}
-        explanationTrace={gap.aiValidation.explanationTrace}
-      />
-
       {gap.lowConfidenceAnalysis && (
         <div className="rounded-xl border border-[var(--ds-warning)] bg-[var(--ds-warning-bg)] px-4 py-3 text-sm text-[var(--ds-warning)]">
           Low confidence — match shown as a range until resume detail improves.
@@ -394,10 +395,6 @@ export function SkillGapAnalysisPanel({
             "relative overflow-hidden px-8 py-10 sm:px-10 sm:py-12"
           )}
         >
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[var(--ds-primary)]/10 via-transparent to-[var(--ds-success)]/10"
-            aria-hidden
-          />
           <div className="relative flex flex-col items-center gap-8 sm:flex-row sm:justify-between sm:gap-12">
             <div className="flex-1 text-center sm:text-left">
               <p className="text-sm font-medium uppercase tracking-widest text-[var(--ds-muted)]">
@@ -412,9 +409,9 @@ export function SkillGapAnalysisPanel({
               <p className="mt-4 max-w-sm text-base leading-relaxed text-[var(--ds-text-secondary)]">
                 {roleInsight(insightMatch, gap.roleLabel)}
               </p>
-              <p className="mt-3 text-sm text-[var(--ds-text-secondary)]">
-                Confidence {gap.analysisConfidence}%
-              </p>
+              {gap.lowConfidenceAnalysis ? (
+                <p className="mt-3 text-sm text-[var(--ds-text-secondary)]">Confidence {gap.analysisConfidence}%</p>
+              ) : null}
             </div>
             <MatchProgressRing
               percent={exactMatch}

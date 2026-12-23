@@ -61,10 +61,10 @@ export function ApplicationPipelineStepper({ status, compact = false }: Applicat
             role="listitem"
             aria-current={isCurrent ? "step" : undefined}
             className={cn(
-              "rounded-lg border px-2 py-2 text-center text-[11px] font-medium leading-tight",
+              "border-t-2 pt-1.5 text-[11px] font-medium leading-tight",
               done
-                ? "border-[var(--ds-success)] bg-[var(--ds-success-bg)] text-[var(--ds-success)]"
-                : "border-[var(--ds-border)] bg-[var(--ds-card)] text-[var(--ds-muted)]"
+                ? "border-[var(--ds-success)] text-[var(--ds-success)]"
+                : "border-[var(--ds-border)] text-[var(--ds-muted)]"
             )}
           >
             {step.label}

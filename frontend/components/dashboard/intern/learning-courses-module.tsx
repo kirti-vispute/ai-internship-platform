@@ -222,7 +222,7 @@ export function LearningCoursesModule({ profile }: Props) {
             className={cn(
               "flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition",
               filtersOpen || hasFilters
-                ? "border-[var(--ds-primary)] bg-[var(--ds-info-bg)] text-[var(--ds-primary-text)]"
+                ? "border-[var(--ds-primary)] bg-[rgba(var(--ds-primary-rgb),0.1)] text-[var(--ds-primary-text)]"
                 : "border-[var(--ds-border)] bg-[var(--ds-card)] text-[var(--ds-text-secondary)] hover:border-[var(--ds-border-strong)]"
             )}
           >

@@ -71,7 +71,7 @@ export function AdminExportsPanel() {
       {EXPORTS.map((item) => (
         <Card key={item.key} className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--ds-chart-1)]/25 to-[var(--ds-chart-1)]/5 text-[var(--ds-chart-1)] ring-1 ring-inset ring-[var(--ds-chart-1)]/25">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--ds-chart-1)]/25 to-[var(--ds-chart-1)]/5 text-[var(--ds-chart-1)] ring-1 ring-inset ring-[color:color-mix(in_srgb,var(--ds-chart-1)_25%,transparent)]">
               <AppIcon icon={item.icon} size="sm" className="!text-current" />
             </div>
             <h3 className="text-base font-bold text-[var(--ds-text)]">{item.title}</h3>

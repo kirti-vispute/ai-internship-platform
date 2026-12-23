@@ -116,7 +116,7 @@ export function MatchedCandidatesPanel({
         description={
           defaultLimit > 0
             ? `Top ${defaultLimit} AI-ranked shortlist with explainable match and scheduling intelligence.`
-            : "Full AI-ranked shortlist with explainable match and scheduling intelligence."
+            : undefined
         }
         actions={sectionActions}
         hideTitle={hideTitle}

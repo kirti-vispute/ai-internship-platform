@@ -10,6 +10,7 @@ import {
   sendInterviewHandRaise,
   sendInterviewNotesUpdate,
   sendInterviewSignal,
+  sendInterviewTranscript,
   subscribeInterviewSocket,
   updateInterviewParticipantStatus,
   type InterviewSocketHandlers,
@@ -42,6 +43,8 @@ export function useInterviewSocket(handlers: InterviewSocketHookHandlers) {
       onKicked: () => handlersRef.current.onKicked?.(),
       onHandRaise: (payload) => handlersRef.current.onHandRaise?.(payload),
       onNotesSync: (payload) => handlersRef.current.onNotesSync?.(payload),
+      onTranscript: (payload) => handlersRef.current.onTranscript?.(payload),
+      onDisconnect: () => handlersRef.current.onDisconnect?.(),
       onReconnect: () => handlersRef.current.onReconnect?.()
     });
   }, []);
@@ -70,6 +73,10 @@ export function useInterviewSocket(handlers: InterviewSocketHookHandlers) {
     sendInterviewHandRaise(roomId, raised);
   }, []);
 
+  const sendTranscript = useCallback((roomId: string, segment: { id: string; text: string; final: boolean }) => {
+    sendInterviewTranscript(roomId, segment);
+  }, []);
+
   const sendNotesUpdate = useCallback((roomId: string, notes: string) => {
     return sendInterviewNotesUpdate(roomId, notes);
   }, []);
@@ -91,10 +98,11 @@ export function useInterviewSocket(handlers: InterviewSocketHookHandlers) {
       sendChat,
       updateParticipantStatus,
       sendHandRaise,
+      sendTranscript,
       sendNotesUpdate,
       endRoom,
       leaveRoom
     }),
-    [joinRoom, sendSignal, sendChat, updateParticipantStatus, sendHandRaise, sendNotesUpdate, endRoom, leaveRoom]
+    [joinRoom, sendSignal, sendChat, updateParticipantStatus, sendHandRaise, sendTranscript, sendNotesUpdate, endRoom, leaveRoom]
   );
 }

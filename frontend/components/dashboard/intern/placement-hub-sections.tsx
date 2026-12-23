@@ -76,7 +76,7 @@ export function WeeklyStreakBanner({
     <ScrollReveal variant="fade-up" distance={10}>
       <div className={cn(cardBase, "flex flex-wrap items-center justify-between gap-4 p-5")}>
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--ds-warning)]/15 text-[var(--ds-warning)]">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_srgb,var(--ds-warning)_15%,transparent)] text-[var(--ds-warning)]">
             <AppIcon icon={Flame} size="md" className="text-current" />
           </span>
           <div>
@@ -122,11 +122,11 @@ export function RecommendedLearningSection({ analysis, loading }: { analysis: Re
         {items.length === 0 ? (
           <EmptyState title="No recommendations yet" hint="Upload a resume so AI can recommend learning paths." icon={BookOpen} />
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-[var(--ds-border)]">
             {items.slice(0, 5).map((item, idx) => (
               <li
                 key={`${item}-${idx}`}
-                className="flex items-start gap-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised)] px-4 py-3 text-sm"
+                className="flex items-start gap-3 py-3 text-sm first:pt-0 last:pb-0"
               >
                 <AppIcon icon={Sparkles} size="xs" className="mt-0.5 shrink-0 text-[var(--ds-accent)]" />
                 <span className="text-[var(--ds-text)]">{item}</span>
@@ -210,7 +210,7 @@ export function UpcomingDeadlinesSection({
                     <p className="truncate text-sm font-semibold text-[var(--ds-text)]">{item.label}</p>
                     <p className="truncate text-xs text-[var(--ds-muted)]">{item.detail}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[var(--ds-warning)]/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--ds-warning)]">
+                  <span className="shrink-0 rounded-full bg-[color:color-mix(in_srgb,var(--ds-warning)_10%,transparent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ds-warning)]">
                     {daysLeft === 0 ? "Today" : `${daysLeft}d left`}
                   </span>
                 </li>
@@ -251,8 +251,8 @@ export function MockTestProgressSection() {
         {!ready ? (
           <Skeleton className="h-40 w-full rounded-xl" />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2">
+          <div>
+            <div>
               {trend.length === 0 ? (
                 <EmptyState
                   title="No aptitude attempts yet"
@@ -277,16 +277,6 @@ export function MockTestProgressSection() {
                 </>
               )}
             </div>
-            <div className="space-y-3">
-              <div className="rounded-xl border border-dashed border-[var(--ds-border)] bg-[var(--ds-surface-raised)] p-4 text-center">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ds-muted)]">Mock Technical Test</p>
-                <p className="mt-1 text-xs text-[var(--ds-muted)]">Coming soon</p>
-              </div>
-              <div className="rounded-xl border border-dashed border-[var(--ds-border)] bg-[var(--ds-surface-raised)] p-4 text-center">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ds-muted)]">Mock Interview</p>
-                <p className="mt-1 text-xs text-[var(--ds-muted)]">Coming soon</p>
-              </div>
-            </div>
           </div>
         )}
       </div>
@@ -297,9 +287,9 @@ export function MockTestProgressSection() {
 /* ============================== Certificates ============================== */
 
 const CERT_STATUS_TONE: Record<string, string> = {
-  verified: "bg-[var(--ds-success)]/10 text-[var(--ds-success)]",
-  pending_verification: "bg-[var(--ds-warning)]/10 text-[var(--ds-warning)]",
-  rejected: "bg-[var(--ds-danger)]/10 text-[var(--ds-danger)]"
+  verified: "bg-[color:color-mix(in_srgb,var(--ds-success)_10%,transparent)] text-[var(--ds-success)]",
+  pending_verification: "bg-[color:color-mix(in_srgb,var(--ds-warning)_10%,transparent)] text-[var(--ds-warning)]",
+  rejected: "bg-[color:color-mix(in_srgb,var(--ds-danger)_10%,transparent)] text-[var(--ds-danger)]"
 };
 
 export function CertificatesSection() {

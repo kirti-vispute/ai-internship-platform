@@ -15,26 +15,12 @@ const SIZE_PX: Record<keyof typeof SIZE_CLASSES, number> = {
   lg: 48
 };
 
-const GRADIENTS = [
-  "from-[var(--ds-chart-1)] to-[var(--ds-chart-6)]",
-  "from-[var(--ds-accent)] to-[var(--ds-secondary)]",
-  "from-[var(--ds-chart-4)] to-[var(--ds-chart-6)]",
-  "from-[var(--ds-chart-5)] to-[var(--ds-chart-2)]",
-  "from-[var(--ds-danger)] to-[var(--ds-accent)]",
-  "from-[var(--ds-chart-3)] to-[var(--ds-chart-1)]"
-];
-
 function initialsOf(name?: string) {
   if (!name) return "?";
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function gradientFor(name?: string) {
-  const seed = (name || "").split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  return GRADIENTS[seed % GRADIENTS.length];
 }
 
 type AvatarProps = {
@@ -61,8 +47,7 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]",
-        gradientFor(name),
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_srgb,var(--ds-primary)_10%,transparent)] font-semibold text-[var(--ds-primary-text)] ring-1 ring-inset ring-[color:color-mix(in_srgb,var(--ds-primary)_20%,transparent)]",
         SIZE_CLASSES[size],
         className
       )}

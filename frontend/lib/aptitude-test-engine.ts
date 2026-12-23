@@ -295,8 +295,6 @@ export function computeInterviewReadinessScore(input: {
     )
   );
 
-  const spread =
-    sectionAccuracies.length > 1 ? Math.max(...sectionAccuracies) - Math.min(...sectionAccuracies) : 0;
   const sectionBalance = sectionAccuracy;
 
   return {

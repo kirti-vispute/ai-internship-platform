@@ -53,7 +53,7 @@ export function CompanyProfileView({ profile, landline }: { profile: CompanyProf
   const verMeta = profile ? VERIFICATION_META[profile.verificationStatus] : null;
   return (
     <div className={companyDashboardStyles.pageStack}>
-      <CompanyDashboardPageIntro title="Company Profile" subtitle="Public-facing company information shown to candidates." />
+      <CompanyDashboardPageIntro title="Company Profile" />
       {!profile ? (
         <Empty text="Company profile not available." />
       ) : (
@@ -350,7 +350,7 @@ export function CompanyVerificationView({
   ];
   return (
     <div className={cn(companyDashboardStyles.pageStack, "flex min-h-[calc(100dvh-13rem)] flex-col")}>
-      <CompanyDashboardPageIntro title="Verification Status" subtitle="Current verification state of your company account." />
+      <CompanyDashboardPageIntro title="Verification Status" />
       {!profile ? (
         <Empty text="Company profile not available." />
       ) : (

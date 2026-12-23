@@ -5,16 +5,13 @@ import { useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { apiRequest } from "@/lib/api-client";
 import { resolvePostLoginRedirect } from "@/lib/auth-routes";
 import { setAuthSession, type AdminRole, type AuthRole } from "@/lib/session";
 import { validateEmail } from "@/lib/validation";
-import { AuthBrandHeader } from "@/components/brand/auth-brand-header";
-import { AppIcon } from "@/components/icons/app-icon";
-import { ShieldCheck } from "lucide-react";
+import { PORTAL_LINK } from "@/components/auth/role-auth-form";
 
 export function AdminAuthForm() {
   const router = useRouter();
@@ -72,43 +69,15 @@ export function AdminAuthForm() {
   );
 
   return (
-    <Card className="animate-reveal">
-      <AuthBrandHeader />
-      <div className="mb-6 flex items-center gap-3">
-        <span className="ds-stat-icon">
-          <AppIcon icon={ShieldCheck} size="md" />
-        </span>
-        <div>
-          <h1 className="ds-h1">Admin Console</h1>
-          <p className="ds-caption mt-1">
-            Secure access for platform administrators.
-          </p>
-        </div>
-      </div>
-
-      <p className="ds-caption mb-4">
-        Not an admin? Use one of the role portals below.
-      </p>
-      <div className="mb-6 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        <Link
-          href="/auth/intern"
-          className="font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]"
-          data-cursor="link"
-        >
-          Intern login
-        </Link>
-        <Link
-          href="/auth/company"
-          className="font-semibold text-[var(--ds-primary-text)] hover:text-[var(--ds-primary-hover)]"
-          data-cursor="link"
-        >
-          Company login
-        </Link>
-      </div>
+    <div>
+      <h1 className="text-[1.75rem] font-medium leading-tight tracking-[-0.03em] text-[var(--ds-text)] sm:text-[2rem]">
+        Admin Console
+      </h1>
+      <p className="mb-6 mt-2 text-[0.95rem] text-[var(--ds-text-secondary)]">Secure access for platform administrators.</p>
 
       {feedback && <Alert type={feedback.type} message={feedback.message} />}
 
-      <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
+      <form className="space-y-4" onSubmit={handleSubmit}>
         <Input
           label="Admin Email"
           type="email"
@@ -136,7 +105,7 @@ export function AdminAuthForm() {
             {showPassword ? "Hide Password" : "Show Password"}
           </button>
         </div>
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        <Button type="submit" size="lg" className="w-full !rounded-full" disabled={isLoading}>
           {isLoading ? (
             <span className="inline-flex items-center gap-2">
               <LoadingSpinner /> Signing in
@@ -146,6 +115,18 @@ export function AdminAuthForm() {
           )}
         </Button>
       </form>
-    </Card>
+
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-sm">
+        <p className="text-[var(--ds-muted)]">Not an admin?</p>
+        <div className="flex gap-x-5">
+          <Link href="/auth/intern" className={PORTAL_LINK} data-cursor="link">
+            Intern login
+          </Link>
+          <Link href="/auth/company" className={PORTAL_LINK} data-cursor="link">
+            Company login
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

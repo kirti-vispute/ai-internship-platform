@@ -25,6 +25,7 @@ type InterviewLobbyProps = {
   onSelectVideoDevice: (deviceId: string) => void;
   onRetryMedia: () => void;
   onJoin: () => void;
+  onLeave: () => void;
 };
 
 function useMicLevel(videoRef: React.RefObject<HTMLVideoElement | null>) {
@@ -102,9 +103,12 @@ export function InterviewLobby({
   onSelectAudioDevice,
   onSelectVideoDevice,
   onRetryMedia,
-  onJoin
+  onJoin,
+  onLeave
 }: InterviewLobbyProps) {
   const micLevel = useMicLevel(localVideoRef);
+  // Joining before the browser hands over camera and mic would connect without them.
+  const mediaStarting = mediaMode === "none" && !mediaError;
   const bars = useRef(Array.from({ length: 10 }, (_, index) => index)).current;
   const compatibility = useRef(checkBrowserCompatibility()).current;
   const [network, setNetwork] = useState<NetworkCheckResult | null>(null);
@@ -253,8 +257,11 @@ export function InterviewLobby({
               </div>
             ) : null}
 
-            <Button type="button" className="mt-auto" onClick={onJoin}>
-              Join interview
+            <Button type="button" className="mt-auto" onClick={onJoin} disabled={mediaStarting}>
+              {mediaStarting ? "Waiting for camera and mic..." : "Join interview"}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" className="-mt-2" onClick={onLeave}>
+              Back to dashboard
             </Button>
           </div>
         </div>

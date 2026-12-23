@@ -105,7 +105,7 @@ export function CompanyCandidateSearchView({
 export function CompanySavedCandidatesView() {
   return (
     <div className={companyDashboardStyles.pageStack}>
-      <CompanyDashboardPageIntro title="Saved Candidates" subtitle="Bookmarked shortlist for quick access later." />
+      <CompanyDashboardPageIntro title="Saved Candidates" />
       <div className="company-dashboard-empty">
         <span className="ds-stat-icon mx-auto mb-3">
           <AppIcon icon={Bookmark} size="lg" />
@@ -133,17 +133,14 @@ export function CompanyFeedbackView({ apps }: { apps: CompanyApplication[] }) {
     .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
   return (
     <div className={companyDashboardStyles.pageStack}>
-      <CompanyDashboardPageIntro title="Feedback" subtitle="Collected HR feedback on applications." />
+      <CompanyDashboardPageIntro title="Feedback" />
       {feedback.length === 0 ? (
         <EmptyState icon={MessageSquare} title="No feedback yet" description="HR feedback left on applications will appear here." />
       ) : (
-        <div className="company-dashboard-list-stack">
+        <div className="divide-y divide-[var(--ds-border)] rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] px-4">
           {feedback.map((f) => (
-            <CompanyDashboardItemCard key={f.id} as="div">
+            <div key={f.id} className="py-4">
               <div className="flex items-start gap-3.5">
-                <span className="ds-stat-icon shrink-0">
-                  <AppIcon icon={MessageSquare} size="sm" />
-                </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -163,7 +160,7 @@ export function CompanyFeedbackView({ apps }: { apps: CompanyApplication[] }) {
                   <ClampedNote text={f.text || ""} />
                 </div>
               </div>
-            </CompanyDashboardItemCard>
+            </div>
           ))}
         </div>
       )}
@@ -188,7 +185,7 @@ export function CompanyNotesView({ apps }: { apps: CompanyApplication[] }) {
     .sort((a, b) => new Date(b.changedAt || 0).getTime() - new Date(a.changedAt || 0).getTime());
   return (
     <div className={companyDashboardStyles.pageStack}>
-      <CompanyDashboardPageIntro title="Hiring Notes" subtitle="Stage notes captured in pipeline updates." />
+      <CompanyDashboardPageIntro title="Hiring Notes" />
       {notes.length === 0 ? (
         <EmptyState icon={StickyNote} title="No hiring notes yet" description="Notes added during pipeline stage updates will appear here." />
       ) : (

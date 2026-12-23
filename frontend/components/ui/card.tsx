@@ -11,7 +11,7 @@ type CardProps = {
   children: React.ReactNode;
 };
 
-export function Card({ title, subtitle, titleIcon, className, interactive = true, children }: CardProps) {
+export function Card({ title, subtitle, titleIcon, className, interactive = false, children }: CardProps) {
   return (
     <div className={cn("ds-card", interactive && "ds-surface--interactive", className)}>
       {(title || subtitle) && (

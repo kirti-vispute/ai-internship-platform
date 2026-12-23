@@ -28,7 +28,7 @@ export function SidebarCollapseToggle({ collapsed, onToggle, className }: Sideba
         onClick={onToggle}
         aria-label={label}
         aria-pressed={collapsed}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] text-[var(--ds-muted)] transition-colors duration-150 hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)] active:scale-[0.96]"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--ds-muted)] transition-colors duration-150 hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)] active:scale-[0.96]"
       >
         <AppIcon icon={Menu} size="md" className="!text-current" />
       </button>

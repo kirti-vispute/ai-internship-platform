@@ -46,7 +46,6 @@ export function Navbar({ theme = "light" }: NavbarProps) {
   const { loggedIn, role } = useAuthSession();
   void theme;
   const isHome = pathname === "/";
-  const isAuthPage = pathname.startsWith("/auth");
 
   const dashboardHref = role ? getDashboardPathForRole(role) : "/";
   const profileHref = role ? getProfilePathForRole(role) : "/";
@@ -59,17 +58,17 @@ export function Navbar({ theme = "light" }: NavbarProps) {
 
   const linkClass = (active: boolean) =>
     cn(
-      "rounded-full px-3 py-1.5 text-sm font-semibold transition duration-200",
+      "whitespace-nowrap px-3 py-1.5 text-sm font-medium transition-colors duration-200",
       active
-        ? "bg-[var(--ds-surface-raised)] text-[var(--ds-accent)]"
-        : "text-[var(--ds-muted)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]"
+        ? "text-[var(--ds-text)] underline decoration-[var(--ds-lamp)] decoration-2 underline-offset-[10px]"
+        : "text-[var(--ds-muted)] hover:text-[var(--ds-text)]"
     );
 
   const mobileLinkClass = (active: boolean) =>
     cn(
-      "block rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+      "block rounded-lg px-3 py-2.5 text-sm font-medium transition",
       active
-        ? "bg-[var(--ds-surface-raised)] text-[var(--ds-accent)]"
+        ? "bg-[var(--ds-surface-raised)] text-[var(--ds-text)]"
         : "text-[var(--ds-muted)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]"
     );
 
@@ -122,13 +121,9 @@ export function Navbar({ theme = "light" }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--ds-border)] bg-[var(--ds-navbar)] backdrop-blur-xl transition-colors duration-300">
       <nav className="container-shell flex h-16 items-center justify-between gap-3">
-        {isAuthPage ? (
-          <span className="inline-block h-[34px] w-[34px] shrink-0" aria-hidden />
-        ) : (
-          <CareerSetuLogo href="/" />
-        )}
+        <CareerSetuLogo href="/" />
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link href="/internships" className={linkClass(pathname.startsWith("/internships"))}>
             Internships &amp; Jobs
           </Link>
@@ -213,7 +208,7 @@ export function Navbar({ theme = "light" }: NavbarProps) {
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
-            className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] px-2 py-1 text-[var(--ds-muted)] transition hover:bg-[var(--ds-surface-raised)] md:hidden"
+            className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] px-2 py-1 text-[var(--ds-muted)] transition hover:bg-[var(--ds-surface-raised)] lg:hidden"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
             aria-controls="navbar-mobile-menu"
@@ -224,7 +219,7 @@ export function Navbar({ theme = "light" }: NavbarProps) {
       </nav>
 
       {mobileOpen && (
-        <div id="navbar-mobile-menu" className="border-t border-[var(--ds-border)] bg-[var(--ds-navbar)] px-4 py-3 md:hidden">
+        <div id="navbar-mobile-menu" className="border-t border-[var(--ds-border)] bg-[var(--ds-navbar)] px-4 py-3 lg:hidden">
           <ul className="space-y-1">
             <li>
               <Link

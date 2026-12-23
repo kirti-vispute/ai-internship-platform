@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { RecommendationFilterOptions, RecommendedInternshipFilters } from "@/lib/recommendation-filters";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
@@ -65,33 +65,23 @@ export function RecommendedInternshipFiltersPanel({
   className
 }: RecommendedInternshipFiltersProps) {
   return (
-    <div className={cn("space-y-4 rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surface)] p-4", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <AppIcon icon={SlidersHorizontal} size="sm" className="text-[var(--ds-primary-text)]" />
-          <div>
-            <p className="text-sm font-semibold text-[var(--ds-text)]">Filter Recommendations</p>
-            <p className="text-xs text-[var(--ds-muted)]">
-              Showing {resultCount} of {totalCount}
-              {activeCount > 0 ? ` · ${activeCount} filter${activeCount === 1 ? "" : "s"} active` : ""}
-            </p>
-          </div>
-        </div>
-        {activeCount > 0 ? (
-          <Button type="button" size="sm" variant="secondary" onClick={onReset}>
-            <AppIcon icon={X} size="xs" className="text-current" />
-            Clear all
-          </Button>
-        ) : null}
-      </div>
-
+    <div className={cn("flex flex-wrap items-start gap-3", className)}>
       <SearchInput
         value={filters.query}
         onValueChange={(query) => onChange({ query })}
         placeholder="Search role, company, skill, or description"
+        containerClassName="w-full"
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <details className="min-w-0 flex-1">
+        <summary className="cursor-pointer select-none py-1 text-sm font-medium text-[var(--ds-text)]">
+          Filters{activeCount > 0 ? ` (${activeCount})` : ""}
+          <span className="ml-3 font-normal text-[var(--ds-muted)]">
+            {resultCount} of {totalCount}
+          </span>
+        </summary>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label className="block space-y-1 sm:col-span-2 xl:col-span-1">
           <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ds-muted)]">
             Location
@@ -183,6 +173,13 @@ export function RecommendedInternshipFiltersPanel({
           />
         </label>
       </div>
+      </details>
+      {activeCount > 0 ? (
+        <Button type="button" size="sm" variant="ghost" onClick={onReset}>
+          <AppIcon icon={X} size="xs" className="text-current" />
+          Clear all
+        </Button>
+      ) : null}
     </div>
   );
 }

@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
-import { SectionPanel } from "@/components/dashboard/shared/section-panel";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AppIcon } from "@/components/icons/app-icon";
 import { JobAgentMaterialsWorkspace } from "@/components/dashboard/intern/job-agent-materials-workspace";
@@ -25,13 +25,7 @@ import {
 
 const STATUS_OPTIONS: JobAgentApplicationStatus[] = ["saved", "interested", "applied", "interview", "rejected"];
 
-const STATUS_TONE: Record<JobAgentApplicationStatus, BadgeTone> = {
-  saved: "neutral",
-  interested: "info",
-  applied: "accent",
-  interview: "success",
-  rejected: "danger"
-};
+const statusLabel = (status: JobAgentApplicationStatus) => status.charAt(0).toUpperCase() + status.slice(1);
 
 export default function JobAgentTrackerPage() {
   const { pushToast } = useToast();
@@ -154,37 +148,35 @@ export default function JobAgentTrackerPage() {
       : null;
 
   return (
-    <>
-    <SectionPanel title="Application Tracker" subtitle="Everything you've saved or applied to, in one place.">
-      <div
-        aria-label="Filter by status"
-        className="mb-4 flex flex-wrap gap-1.5 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised)] p-1.5"
-      >
-        <button
-          type="button"
-          aria-pressed={statusFilter === ""}
-          onClick={() => setStatusFilter("")}
-          className={cn(
-            "rounded-lg px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]",
-            statusFilter === "" ? "bg-[var(--ds-surface)] text-[var(--ds-text)] shadow-sm" : "text-[var(--ds-muted)] hover:text-[var(--ds-text)]"
-          )}
-        >
-          All
-          {countsByStatus && <span aria-hidden="true"> ({applications.length})</span>}
-        </button>
-        {STATUS_OPTIONS.map((s) => (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--ds-text)]">Tracker</h1>
+          <p className="mt-1.5 text-sm text-[var(--ds-muted)]">Jobs you saved or applied to.</p>
+        </div>
+        <Link href="/dashboard/intern/job-agent" className="text-sm font-semibold text-[var(--ds-text-secondary)] underline-offset-4 hover:text-[var(--ds-text)] hover:underline">
+          Back to matches
+        </Link>
+      </header>
+
+      <div aria-label="Filter by status" className="flex flex-wrap gap-x-5 border-b border-[var(--ds-border)]">
+        {(["", ...STATUS_OPTIONS] as const).map((s) => (
           <button
-            key={s}
+            key={s || "all"}
             type="button"
             aria-pressed={statusFilter === s}
             onClick={() => setStatusFilter(s)}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]",
-              statusFilter === s ? "bg-[var(--ds-surface)] text-[var(--ds-text)] shadow-sm" : "text-[var(--ds-muted)] hover:text-[var(--ds-text)]"
+              "-mb-px border-b-2 pb-2.5 pt-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]",
+              statusFilter === s ? "border-[var(--ds-primary)] text-[var(--ds-text)]" : "border-transparent text-[var(--ds-muted)] hover:text-[var(--ds-text)]"
             )}
           >
-            {s.charAt(0).toUpperCase() + s.slice(1)}
-            {countsByStatus?.[s] ? <span aria-hidden="true"> ({countsByStatus[s]})</span> : null}
+            {s ? statusLabel(s) : "All"}
+            {countsByStatus && (s === "" || countsByStatus[s]) ? (
+              <span aria-hidden="true" className="ml-1.5 font-normal tabular-nums text-[var(--ds-muted)]">
+                {s === "" ? applications.length : countsByStatus[s]}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -192,9 +184,9 @@ export default function JobAgentTrackerPage() {
       {loading && <SkeletonList rows={4} />}
 
       {!loading && error && (
-        <div className="rounded-xl border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">
+        <p role="alert" className="rounded-xl bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">
           {error}
-        </div>
+        </p>
       )}
 
       {!loading && !error && applications.length === 0 && (
@@ -207,67 +199,62 @@ export default function JobAgentTrackerPage() {
       )}
 
       {!loading && applications.length > 0 && (
-        <div className="space-y-3">
+        <ul className="divide-y divide-[var(--ds-border)] rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)]">
           {applications.map((application) => {
             const isExpanded = expandedId === application._id;
             const isBusy = busyId === application._id;
+            const facts = [
+              application.snapshot?.companyName || "Company not listed",
+              application.snapshot?.location,
+              application.fitScore != null ? `${application.fitScore}% fit` : ""
+            ].filter(Boolean) as string[];
             return (
-              <div key={application._id} className="surface-subtle px-4 py-4">
+              <li key={application._id} className="space-y-3 px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-[var(--ds-text)]">{application.snapshot?.title || "Untitled role"}</p>
-                      {application.fitScore != null && <Badge tone="info">{application.fitScore}% fit</Badge>}
-                    </div>
-                    <p className="text-xs text-[var(--ds-text-secondary)]">
-                      {application.snapshot?.companyName || "Company not listed"} {application.snapshot?.location ? `· ${application.snapshot.location}` : ""}
+                    <p className="text-[0.95rem] font-semibold text-[var(--ds-text)]">{application.snapshot?.title || "Untitled role"}</p>
+                    <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-[var(--ds-muted)]">
+                      {facts.map((fact) => (
+                        <span key={fact}>{fact}</span>
+                      ))}
                     </p>
                   </div>
-
-                  {/* Primary action: status, the thing changed most often. */}
-                  <div className="flex items-center gap-2">
-                    <Badge tone={STATUS_TONE[application.status]}>{application.status}</Badge>
-                    <select
-                      aria-label={`Change status for ${application.snapshot?.title || "this application"}`}
-                      className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] px-2 py-1.5 text-xs text-[var(--ds-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]"
-                      value={application.status}
-                      disabled={isBusy}
-                      onChange={(e) => handleStatusChange(application, e.target.value as JobAgentApplicationStatus)}
-                    >
-                      {STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                          {s.charAt(0).toUpperCase() + s.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <Select
+                    aria-label={`Change status for ${application.snapshot?.title || "this application"}`}
+                    className="h-10 text-sm"
+                    value={application.status}
+                    disabled={isBusy}
+                    onChange={(e) => handleStatusChange(application, e.target.value as JobAgentApplicationStatus)}
+                  >
+                    {STATUS_OPTIONS.map((s) => (
+                      <option key={s} value={s}>
+                        {statusLabel(s)}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
 
-                {/* Secondary actions: grouped and understated, separated from
-                    the primary status control by a divider so the card
-                    doesn't read as one undifferentiated row of buttons. */}
-                <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2 border-t border-[var(--ds-border)] pt-2.5">
+                <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
                   {isSafeExternalUrl(application.snapshot?.applyUrl) && (
                     <a
                       href={application.snapshot.applyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]"
+                      className="mr-2 inline-flex h-9 items-center gap-1.5 text-sm font-semibold text-[var(--ds-primary-text)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]"
                     >
-                      <AppIcon icon={ExternalLink} size="xs" />
                       Open Listing
+                      <AppIcon icon={ArrowUpRight} size="xs" className="text-current" />
                     </a>
                   )}
-                  <Button type="button" size="sm" variant="ghost" disabled={isBusy} onClick={() => handleGenerateOrConfirmClick(application)}>
+                  <Button type="button" size="sm" variant="secondary" disabled={isBusy} onClick={() => handleGenerateOrConfirmClick(application)}>
                     {application.tailoredResume?.content ? "Regenerate Materials" : "Generate Materials"}
                   </Button>
                   {application.tailoredResume?.content && (
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setExpandedId(isExpanded ? null : application._id)}>
+                    <Button type="button" size="sm" variant="ghost" aria-expanded={isExpanded} onClick={() => setExpandedId(isExpanded ? null : application._id)}>
                       {isExpanded ? "Hide Materials" : "View Materials"}
                     </Button>
                   )}
-                  <span className="mx-1 h-4 w-px bg-[var(--ds-border)]" aria-hidden />
-                  <Button type="button" size="sm" variant="ghost" disabled={isBusy} onClick={() => handleDelete(application)}>
+                  <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={isBusy} onClick={() => handleDelete(application)}>
                     Remove
                   </Button>
                 </div>
@@ -287,24 +274,24 @@ export default function JobAgentTrackerPage() {
                   />
                 )}
 
-                {application.notes && <p className="mt-2 text-xs text-[var(--ds-muted)]">Notes: {application.notes}</p>}
-              </div>
+                {application.notes && <p className="text-xs text-[var(--ds-muted)]">Notes: {application.notes}</p>}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </SectionPanel>
-    <ConfirmDialog
-      open={Boolean(pendingRegenerate)}
-      title="Regenerate application materials?"
-      description="This will replace the current resume highlights and cover letter, including any edits you've saved, with a freshly generated version."
-      confirmLabel="Regenerate"
-      cancelLabel="Keep current"
-      tone="default"
-      busy={busyId === pendingRegenerate?._id}
-      onConfirm={handleConfirmRegenerate}
-      onCancel={() => setPendingRegenerate(null)}
-    />
-    </>
+
+      <ConfirmDialog
+        open={Boolean(pendingRegenerate)}
+        title="Regenerate application materials?"
+        description="This will replace the current resume highlights and cover letter, including any edits you've saved, with a freshly generated version."
+        confirmLabel="Regenerate"
+        cancelLabel="Keep current"
+        tone="default"
+        busy={busyId === pendingRegenerate?._id}
+        onConfirm={handleConfirmRegenerate}
+        onCancel={() => setPendingRegenerate(null)}
+      />
+    </div>
   );
 }

@@ -35,7 +35,6 @@ export function UpcomingInterviewsWidget({ applications = [], interviewRecords }
   return (
     <SectionPanel
       title="Upcoming Interviews"
-      subtitle="Your next scheduled interviews with live countdown."
       titleIcon={CalendarClock}
       className="company-dashboard-hero-accent"
     >
@@ -51,7 +50,7 @@ export function UpcomingInterviewsWidget({ applications = [], interviewRecords }
             return (
               <article
                 key={item.interviewId}
-                className="interview-countdown-card flex h-full flex-col rounded-2xl border border-[var(--ds-primary)]/30 bg-gradient-to-br from-[var(--ds-primary)]/10 via-[var(--ds-card)] to-[var(--ds-accent)]/10 p-4 shadow-sm"
+                className="interview-countdown-card flex h-full flex-col rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)] p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -71,7 +70,7 @@ export function UpcomingInterviewsWidget({ applications = [], interviewRecords }
                 </p>
 
                 {now !== null && countdown ? (
-                  <div className="mt-4 rounded-xl border border-[var(--ds-primary)]/30 bg-[var(--ds-card)]/70 px-3 py-3">
+                  <div className="mt-4 rounded-xl border border-[color:color-mix(in_srgb,var(--ds-primary)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--ds-card)_70%,transparent)] px-3 py-3">
                     <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ds-primary-text)]">
                       <AppIcon icon={Timer} size="xs" className="text-current" />
                       Interview in

@@ -16,14 +16,7 @@ export function initialsFirstLast(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-const AVATAR_GRADIENTS = [
-  "from-[var(--ds-chart-1)] to-[var(--ds-chart-2)]",
-  "from-[var(--ds-chart-3)] to-[var(--ds-chart-4)]",
-  "from-[var(--ds-chart-5)] to-[var(--ds-chart-6)]",
-  "from-[var(--ds-chart-2)] to-[var(--ds-chart-4)]",
-  "from-[var(--ds-chart-1)] to-[var(--ds-chart-6)]",
-  "from-[var(--ds-chart-3)] to-[var(--ds-chart-5)]"
-];
+const AVATAR_GRADIENTS = ["from-[var(--ds-primary)] to-[var(--ds-primary-hover)]"];
 
 export function gradientForName(name: string): string {
   let hash = 0;

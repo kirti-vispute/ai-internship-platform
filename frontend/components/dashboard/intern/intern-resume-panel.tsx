@@ -115,14 +115,13 @@ export function InternResumePanel() {
 
   const overviewStats = useMemo(
     () => [
-      { label: "Resume Name", value: profile?.resume?.filePath ? String(profile.resume.filePath).split(/[\\/]/).pop() || "Uploaded Resume" : "No resume" },
       { label: "Last Updated", value: profile?.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : "-" },
       { label: "Resume Score", value: `${profile?.resume?.score ?? 0}/100` },
       { label: "Skills Count", value: String(technicalSkills.length) },
       { label: "Projects Count", value: String(projects.length) },
       { label: "Education Count", value: String(education.length) }
     ],
-    [profile?.resume?.filePath, profile?.updatedAt, profile?.resume?.score, technicalSkills.length, projects.length, education.length]
+    [profile?.updatedAt, profile?.resume?.score, technicalSkills.length, projects.length, education.length]
   );
   // Every bucket the backend parser can produce (resume-structured-parser.service.js
   // SKILL_CATEGORIES) -- must stay in sync so no extracted skill is silently
@@ -168,18 +167,14 @@ export function InternResumePanel() {
 
   return (
     <div className="dashboard-stack">
-      <SectionPanel title="Resume" subtitle="Upload and manage your resume file.">
+      <SectionPanel title="Resume">
         {error && <div role="alert" className="mb-3 rounded-lg border border-[var(--ds-danger)] bg-[var(--ds-danger-bg)] px-3 py-2 text-sm text-[var(--ds-danger)]">{error}</div>}
         {message && <div role="status" aria-live="polite" className="mb-3 rounded-lg border border-[var(--ds-success)] bg-[var(--ds-success-bg)] px-3 py-2 text-sm text-[var(--ds-success)]">{message}</div>}
 
-        <div className="grid gap-3 text-sm text-[var(--ds-text-secondary)] sm:grid-cols-2">
-          <p>
-            Uploaded file: <span className="font-semibold">{profile?.resume?.filePath || "No resume uploaded"}</span>
-          </p>
-          <p>
-            Resume uploaded status: <span className="font-semibold">{profile?.resumeUploaded ? "Yes" : "No"}</span>
-          </p>
-        </div>
+        {/* Show the name the student uploaded, not the server's storage path. */}
+        <p className="break-all text-sm font-medium text-[var(--ds-text)]">
+          {profile?.resume?.filePath?.split(/[\\/]/).pop()?.replace(/^\d+_[0-9a-f]+_/, "") || "No resume uploaded"}
+        </p>
 
         <div className="mt-4">
           <div className="flex flex-wrap gap-2">
@@ -211,22 +206,22 @@ export function InternResumePanel() {
         </div>
       </SectionPanel>
 
-      <SectionPanel title="Resume Overview" subtitle="Structured summary of your parsed resume data.">
+      <SectionPanel title="Resume Overview">
         {!profile?.resumeUploaded ? (
           <p className="text-sm text-[var(--ds-text-secondary)]">Upload resume to view parsed details.</p>
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <dl className="flex flex-wrap gap-x-10 gap-y-3">
               {overviewStats.map((item) => (
-                <div key={item.label} className="surface-subtle px-3 py-2.5">
-                  <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-text-secondary)]">{item.label}</p>
-                  <p className="mt-1 truncate text-base font-semibold text-[var(--ds-text)]">{item.value}</p>
+                <div key={item.label}>
+                  <dt className="text-xs text-[var(--ds-muted)]">{item.label}</dt>
+                  <dd className="mt-0.5 text-base font-semibold tabular-nums text-[var(--ds-text)]">{item.value}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
 
-            <div className="surface-subtle mt-4 rounded-2xl p-2">
-              <div className="flex flex-wrap gap-2">
+            <div className="mt-4 border-b border-[var(--ds-border)]">
+              <div className="flex flex-wrap gap-x-6 gap-y-1">
                 {RESUME_SECTIONS.map((section) => (
                   <SectionTabButton
                     key={section.key}

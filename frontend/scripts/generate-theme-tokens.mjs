@@ -106,22 +106,36 @@ function hexToRgbTriplet(hex) {
   return `${r}, ${g}, ${b}`;
 }
 
-function buildTokens(palette, mode) {
-  const { primary, neutral, surface: paletteSurface, text, accent } = palette;
-  const isDark = mode === "dark";
+const DARK_BASE = "#0274BD"; // tints bg/surfaces: ~10% blue over black
+const DARK_PRIMARY = "#3A72D0";
+const DARK_SECONDARY = "#9DB7E0";
+const DARK_ACCENT = "#E0A678"; // soft copper, same family as the light accent
+const DARK_LAMP = "#E3B07E";
 
-  const bg = isDark ? mix(primary, "#000000", 0.9) : mix(neutral, "#FFFFFF", 0.25);
-  const surface = isDark ? mix(primary, "#000000", 0.8) : mix(paletteSurface, "#FFFFFF", 0.55);
-  const surfaceHover = isDark ? mix(surface, primary, 0.16) : mix(surface, primary, 0.08);
-  const sidebar = isDark ? mix(primary, "#000000", 0.86) : mix(neutral, "#FFFFFF", 0.08);
-  const navbar = sidebar;
+function buildTokens(palette, mode) {
+  const { neutral, surface: paletteSurface, text } = palette;
+  const isDark = mode === "dark";
+  // Dark mode is one shared blue-and-black look for every theme: near-black
+  // blue surfaces, a cobalt primary, an ice-blue secondary and a soft copper
+  // accent; text keeps the "hint of white". Light mode keeps each palette's own colors.
+  const basePrimary = isDark ? DARK_BASE : palette.primary;
+  const primary = isDark ? DARK_PRIMARY : palette.primary;
+  const accent = isDark ? DARK_ACCENT : palette.accent;
+  // "whiteCards" palettes (Navy, Burgundy) are the paper-and-ink look: a warm
+  // stone ground, pure-white surfaces, hairline borders and no tinted washes.
+  const whiteCards = !isDark && palette.whiteCards === true;
+  const bg = isDark ? mix(basePrimary, "#000000", 0.9) : whiteCards ? neutral : mix(neutral, "#FFFFFF", 0.25);
+  const surface = isDark ? mix(basePrimary, "#000000", 0.8) : whiteCards ? "#FFFFFF" : mix(paletteSurface, "#FFFFFF", 0.55);
+  const surfaceHover = isDark ? mix(surface, basePrimary, 0.16) : whiteCards ? mix("#FFFFFF", neutral, 0.7) : mix(surface, primary, 0.08);
+  const sidebar = isDark ? mix(basePrimary, "#000000", 0.86) : whiteCards ? "#FFFFFF" : mix(neutral, "#FFFFFF", 0.08);
+  const navbar = whiteCards ? "rgba(255, 255, 255, 0.88)" : sidebar;
   const card = surface;
-  const input = isDark ? surface : mix(paletteSurface, "#FFFFFF", 0.35);
-  const modal = isDark ? mix(surface, "#FFFFFF", 0.05) : mix(surface, "#FFFFFF", 0.3);
-  const border = isDark ? mix(surface, "#FFFFFF", 0.16) : mix(surface, text, 0.16);
+  const input = isDark ? surface : whiteCards ? mix("#FFFFFF", neutral, 0.5) : mix(paletteSurface, "#FFFFFF", 0.35);
+  const modal = isDark ? mix(surface, "#FFFFFF", 0.05) : whiteCards ? "#FFFFFF" : mix(surface, "#FFFFFF", 0.3);
+  const border = isDark ? mix(surface, "#FFFFFF", 0.16) : whiteCards ? mix(neutral, text, 0.09) : mix(surface, text, 0.16);
   const scrollbar = isDark ? mix(border, "#FFFFFF", 0.25) : mix(border, text, 0.2);
 
-  const textPrimaryRaw = isDark ? mix(neutral, "#FFFFFF", 0.88) : text;
+  const textPrimaryRaw = isDark ? "#F1F6FC" : text;
   const textPrimary = ensureContrast(textPrimaryRaw, bg, 4.5);
   // Backdrops subtle text renders on, composited to their real (post-alpha) color.
   const subtleBackdrops = [
@@ -132,8 +146,8 @@ function buildTokens(palette, mode) {
   const textSecondary = accessibleSubtleTone(textPrimary, bg, subtleBackdrops, isDark ? 0.28 : 0.32);
   const muted = accessibleSubtleTone(textPrimary, bg, subtleBackdrops, isDark ? 0.48 : 0.5);
 
-  const primaryHover = isDark ? mix(primary, "#FFFFFF", 0.16) : mix(primary, "#000000", 0.14);
-  const secondary = mix(primary, accent, 0.5);
+  const primaryHover = isDark || relativeLuminance(primary) < 0.08 ? mix(primary, "#FFFFFF", isDark ? 0.16 : 0.14) : mix(primary, "#000000", 0.14);
+  const secondary = isDark ? DARK_SECONDARY : palette.secondary || mix(primary, accent, 0.5);
   const onPrimary = ensureContrast("#FFFFFF", primary, 4.5);
   const onAccent = ensureContrast("#FFFFFF", accent, 4.5);
   const primaryText = accessibleHueOnSurfaces(primary, subtleBackdrops, 4.5);
@@ -141,7 +155,7 @@ function buildTokens(palette, mode) {
   const successBase = isDark ? "#4ADE80" : "#15803D";
   const warningBase = isDark ? "#FBBF24" : "#B45309";
   const dangerBase = isDark ? "#F87171" : "#B91C1C";
-  const infoBase = isDark ? "#38BDF8" : "#0369A1";
+  const infoBase = isDark ? "#7FB2EA" : "#0369A1";
   // Text color for solid status-colored surfaces (e.g. a filled danger button).
   // successBase/warningBase/infoBase skew light even in dark mode, so white
   // text on them fails contrast — mirror onPrimary/onAccent's black-or-white fallback.
@@ -150,7 +164,19 @@ function buildTokens(palette, mode) {
   const onDanger = ensureContrast("#FFFFFF", dangerBase, 4.5);
   const onInfo = ensureContrast("#FFFFFF", infoBase, 4.5);
 
-  const shadow = isDark ? "rgba(0, 0, 0, 0.45)" : "rgba(15, 23, 42, 0.1)";
+  const shadow = isDark ? "rgba(0, 0, 0, 0.45)" : whiteCards ? "rgba(16, 22, 19, 0.06)" : "rgba(15, 23, 42, 0.1)";
+
+  // "Ink" is the one deep block per page (interview section, closing panel).
+  // Light mode: the palette's primary pushed almost to black. Dark mode: a
+  // step lighter than the page so the block still reads as a block.
+  const ink = isDark ? card : mix(primary, "#000000", 0.62);
+  const onInk = isDark ? textPrimary : mix("#FFFFFF", primary, 0.07);
+  const onInkMuted = isDark ? muted : mix(onInk, ink, 0.42);
+  const inkBorder = mix(ink, "#FFFFFF", 0.14);
+  const inkRaised = mix(ink, "#FFFFFF", 0.06);
+  // "Lamp" is the decorative highlight (bridge lamps, hairline accents).
+  // Never used for text: palette.lamp is brighter than the accessible accent.
+  const lamp = isDark ? DARK_LAMP : palette.lamp || accent;
   const glass = isDark ? `rgba(${hexToRgbTriplet(surface)}, 0.6)` : `rgba(${hexToRgbTriplet(surface)}, 0.65)`;
   const focusRing = `rgba(${hexToRgbTriplet(accent)}, 0.5)`;
   const selection = `rgba(${hexToRgbTriplet(accent)}, 0.28)`;
@@ -189,7 +215,7 @@ function buildTokens(palette, mode) {
     "ds-danger-bg": isDark ? "rgba(248, 113, 113, 0.16)" : "rgba(185, 28, 28, 0.12)",
     "ds-on-danger": onDanger,
     "ds-info": infoBase,
-    "ds-info-bg": isDark ? "rgba(56, 189, 248, 0.16)" : "rgba(3, 105, 161, 0.12)",
+    "ds-info-bg": isDark ? "rgba(127, 178, 234, 0.16)" : "rgba(3, 105, 161, 0.12)",
     "ds-on-info": onInfo,
     "ds-chart-1": primary,
     "ds-chart-2": accent,
@@ -199,13 +225,23 @@ function buildTokens(palette, mode) {
     "ds-chart-6": infoBase,
     "ds-shadow": shadow,
     "ds-gradient-from": primary,
-    "ds-gradient-to": accent,
+    "ds-gradient-to": mix(primary, "#FFFFFF", isDark ? 0.14 : 0.08),
+    "ds-ink": ink,
+    "ds-on-ink": onInk,
+    "ds-on-ink-muted": onInkMuted,
+    "ds-ink-border": inkBorder,
+    "ds-ink-raised": inkRaised,
+    "ds-lamp": lamp,
     "ds-glass": glass,
     "ds-selection": selection,
     "ds-hover": surfaceHover,
     "ds-focus-ring": focusRing,
     "ds-badge-bg": surfaceHover,
-    "ds-badge-text": accent
+    "ds-badge-text": accent,
+    "ds-primary-rgb": hexToRgbTriplet(primary),
+    "ds-accent-rgb": hexToRgbTriplet(accent),
+    "ds-glow": isDark ? `0 0 14px rgba(${hexToRgbTriplet(primary)}, 0.12)` : "none",
+    "ds-glow-soft": isDark ? `0 0 8px rgba(${hexToRgbTriplet(primary)}, 0.08)` : "none"
   };
 }
 

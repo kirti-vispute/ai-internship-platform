@@ -1275,7 +1275,6 @@ export function CompanyDashboardPage({ view }: { view: CompanyDashboardView }) {
           <div className={companyDashboardStyles.pageStack}>
             <CompanyDashboardPageIntro
               title="Interviews"
-              subtitle="Coordinate interview rounds, track statuses, and keep candidates moving through the pipeline."
             />
             <InterviewSchedulingPanel
               applications={apps}
@@ -1293,7 +1292,6 @@ export function CompanyDashboardPage({ view }: { view: CompanyDashboardView }) {
           <div className={companyDashboardStyles.pageStack}>
             <CompanyDashboardPageIntro
               title="Calendar"
-              subtitle="Every scheduled interview across your pipeline, at a glance."
             />
             <InterviewCalendar applications={apps} audience="company" onViewProfile={openApplicantProfile} hideTitle />
           </div>

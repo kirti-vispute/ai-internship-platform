@@ -34,7 +34,6 @@ function HiringFunnelAnalyticsPanelInner({ applications, visibleStageKeys }: Hir
       id="hiring-funnel-analytics"
       icon={BarChart3}
       title="Hiring Funnel Analytics"
-      description="Stage conversion, drop-off, and hiring efficiency."
       actions={sectionActions}
     >
       {!analytics.sufficient ? (

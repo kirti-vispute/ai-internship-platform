@@ -87,7 +87,6 @@ export default function InternNotificationsPage() {
           <DashboardPageHeader
             eyebrow="Updates"
             title="Notifications"
-            subtitle="Application updates, interview reminders, and recruiter feedback alerts."
             actions={
               unreadCount > 0 ? (
                 <Button
@@ -103,18 +102,18 @@ export default function InternNotificationsPage() {
           />
 
           {shouldBlockPageContent(notifications) && loading && <SkeletonList rows={4} />}
-          {error && <div className="rounded-xl border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</div>}
+          {error && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</div>}
 
           {!loading && !error && notifications.length === 0 && (
             <BrandedEmptyState preset={BRANDED_EMPTY_STATES.notifications} presetKey="notifications" />
           )}
 
           {notifications.length > 0 && (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-[var(--ds-border)] rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface)] px-4">
               {notifications.map((item) => (
                 <li
                   key={item._id}
-                  className={`surface-subtle flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${item.isRead ? "opacity-80" : ""}`}
+                  className={`flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between ${item.isRead ? "opacity-80" : ""}`}
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[var(--ds-text)]">{item.title}</p>
@@ -131,6 +130,7 @@ export default function InternNotificationsPage() {
                       <Button
                         type="button"
                         size="sm"
+                        variant="ghost"
                         onClick={() => handleMarkRead(item._id)}
                       >
                         Mark read

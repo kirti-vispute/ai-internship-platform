@@ -5,6 +5,7 @@ import {
   BookOpen,
   Bookmark,
   Bot,
+  Briefcase,
   Calendar,
   ClipboardList,
   FileText,
@@ -33,6 +34,7 @@ export type InternSidebarSectionConfig = {
   title: string;
   items: InternSidebarItemConfig[];
   collapsible?: boolean;
+  collapsibleIcon?: LucideIcon;
 };
 
 const BASE_SECTIONS: InternSidebarSectionConfig[] = [
@@ -40,7 +42,8 @@ const BASE_SECTIONS: InternSidebarSectionConfig[] = [
     title: "Main",
     items: [
       { label: "Dashboard Overview", href: "/dashboard/intern", icon: LayoutGrid },
-      { label: "Placement Hub", href: "/dashboard/intern/placement-hub", icon: Rocket }
+      { label: "Placement Hub", href: "/dashboard/intern/placement-hub", icon: Rocket },
+      { label: "Personal Calendar", href: "/dashboard/intern/calendar", icon: Calendar }
     ]
   },
   {
@@ -59,6 +62,8 @@ const BASE_SECTIONS: InternSidebarSectionConfig[] = [
   },
   {
     title: "Internships",
+    collapsible: true,
+    collapsibleIcon: Briefcase,
     items: [
       { label: "Recommended Internships", href: "/dashboard/intern/internships/recommended", icon: Sparkles },
       { label: "Search Internships", href: "/dashboard/intern/internships/search", icon: Search },
@@ -68,15 +73,12 @@ const BASE_SECTIONS: InternSidebarSectionConfig[] = [
       { label: "Analytics Center", href: "/dashboard/intern/track-progress", icon: LineChart }
     ]
   },
-  {
-    title: "My Calendar",
-    items: [{ label: "Personal Calendar", href: "/dashboard/intern/calendar", icon: Calendar }]
-  },
   ...(FEATURE_FLAGS.ENABLE_JOB_AGENT
     ? [
         {
           title: "AI Job Agent",
           collapsible: true,
+          collapsibleIcon: Bot,
           items: [
             { label: "Job Agent Dashboard", href: "/dashboard/intern/job-agent", icon: Bot },
             { label: "Application Tracker", href: "/dashboard/intern/job-agent/tracker", icon: ClipboardList, navVariant: "muted" as const },
@@ -87,6 +89,8 @@ const BASE_SECTIONS: InternSidebarSectionConfig[] = [
     : []),
   {
     title: "Learning",
+    collapsible: true,
+    collapsibleIcon: BookOpen,
     items: [
       { label: "Courses", href: "/dashboard/intern/learning/courses", icon: BookOpen },
       { label: "Certifications", href: "/dashboard/intern/learning/certifications", icon: Sparkles },
@@ -97,6 +101,8 @@ const BASE_SECTIONS: InternSidebarSectionConfig[] = [
   },
   {
     title: "Feedback & Support",
+    collapsible: true,
+    collapsibleIcon: HelpCircle,
     items: [
       { label: "Notifications", href: "/dashboard/intern/notifications", icon: Bell },
       ...(FEATURE_FLAGS.ENABLE_CHAT

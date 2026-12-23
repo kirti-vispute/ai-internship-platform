@@ -44,8 +44,8 @@ const config: Config = {
         ink: "#0a1020"
       },
       boxShadow: {
-        soft: "0 10px 30px rgba(15, 23, 42, 0.08)",
-        glow: "0 18px 40px rgba(31, 111, 255, 0.22)"
+        soft: "0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px -12px rgba(15, 23, 42, 0.12)",
+        glow: "0 1px 2px rgba(0, 0, 0, 0.14), 0 8px 18px -10px rgba(0, 0, 0, 0.35)"
       },
       backgroundImage: {
         hero: "radial-gradient(circle at 10% 10%, rgba(31, 111, 255, 0.16), transparent 35%), radial-gradient(circle at 80% 0%, rgba(37, 99, 235, 0.14), transparent 30%), linear-gradient(180deg, #edf4ff 0%, #f7fbff 75%)"

@@ -155,7 +155,7 @@ export default function SupportPage() {
         </div>
       </SectionPanel>
 
-      <SectionPanel title="Help Resources" subtitle="Quick guidance for common issues.">
+      <SectionPanel title="Help Resources">
         <ul className="space-y-2 text-sm text-[var(--ds-text-secondary)]">
           <li className="surface-subtle px-3 py-2">Upload your latest resume before applying or requesting recommendations.</li>
           <li className="surface-subtle px-3 py-2">Check notifications for interview schedules and recruiter feedback.</li>

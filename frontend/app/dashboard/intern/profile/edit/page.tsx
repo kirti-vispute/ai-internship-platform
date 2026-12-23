@@ -235,16 +235,15 @@ export default function EditInternProfilePage() {
           <DashboardPageHeader
             eyebrow="My Profile"
             title="Edit Profile"
-            subtitle="Manage your profile with structured sections for better clarity and recruiter readiness."
-            actions={<span className="rounded-full bg-[var(--ds-info-bg)] px-3 py-1 text-xs font-semibold text-[var(--ds-primary-text)]">{completionHint}% complete</span>}
+            actions={<span className="rounded-full bg-[rgba(var(--ds-primary-rgb),0.1)] px-3 py-1 text-xs font-semibold text-[var(--ds-primary-text)]">{completionHint}% complete</span>}
           />
 
           {loading ? (
             <SkeletonPage />
           ) : (
             <>
-              <div className="surface-subtle rounded-2xl p-2">
-                <div className="flex flex-wrap gap-2">
+              <div className="border-b border-[var(--ds-border)]">
+                <div className="flex flex-wrap gap-x-6 gap-y-1">
                   {EDIT_SECTIONS.map((section) => (
                     <SectionTabButton
                       key={section.key}
@@ -258,13 +257,13 @@ export default function EditInternProfilePage() {
               </div>
 
               {error ? (
-                <div className="rounded-lg border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-3 py-2 text-sm text-[var(--ds-danger)]">
+                <div className="rounded-lg border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-3 py-2 text-sm text-[var(--ds-danger)]">
                   {error}
                 </div>
               ) : null}
 
               {activeSection === "personal" && (
-                <SectionPanel title="Personal Information" subtitle="Contact details, social links, and professional summary.">
+                <SectionPanel title="Personal Information">
                   <div className="form-grid">
                     <Input label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
                     <Input label="Email" value={email} onChange={(e) => setEmail(e.target.value)} disabled />
@@ -289,7 +288,7 @@ export default function EditInternProfilePage() {
               )}
 
               {activeSection === "education" && (
-                <SectionPanel title="Education" subtitle="Academic background for eligibility and recruiter context.">
+                <SectionPanel title="Education">
                   <div className="form-grid">
                     <Input label="College" value={college} onChange={(e) => setCollege(e.target.value)} />
                     <Input label="Degree" value={degree} onChange={(e) => setDegree(e.target.value)} />
@@ -301,7 +300,7 @@ export default function EditInternProfilePage() {
               )}
 
               {activeSection === "learning" && (
-                <SectionPanel title="Courses & Certifications" subtitle="Learning records, certificate details, and verification links.">
+                <SectionPanel title="Courses & Certifications">
                   <div className="grid gap-4 lg:grid-cols-2">
                     <div className="space-y-3">
                       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Courses</p>
@@ -325,7 +324,7 @@ export default function EditInternProfilePage() {
               )}
 
               {activeSection === "skills" && (
-                <SectionPanel title="Skills" subtitle="Manage technical and soft skills separately.">
+                <SectionPanel title="Skills">
                   <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Technical Skills</p>
                   <SkillSelector selected={skills} onChange={setSkills} />
                   <div className="mt-4">

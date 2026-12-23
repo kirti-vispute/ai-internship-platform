@@ -11,13 +11,18 @@ export type ThemePalette = {
   surface: string;
   text: string;
   accent: string;
+  secondary?: string;
+  darkPrimary?: string;
+  darkAccent?: string;
+  lamp?: string;
+  whiteCards?: boolean;
 };
 
 export const THEMES: ThemePalette[] = palettesData;
 export type ThemeId = (typeof THEMES)[number]["id"];
 
 export const THEME_IDS: ThemeId[] = THEMES.map((t) => t.id);
-export const DEFAULT_THEME: ThemeId = "ocean";
+export const DEFAULT_THEME: ThemeId = "navy";
 export const DEFAULT_APPEARANCE: Appearance = "light";
 
 export const THEME_STORAGE_KEY = "internai.theme";

@@ -39,12 +39,7 @@ const RECOMMENDATION_TONE: Record<string, BadgeTone> = {
   "Not Recommended Currently": "danger"
 };
 
-const AVATAR_GRADIENTS = [
-  "from-[var(--ds-chart-1)] to-[var(--ds-chart-2)]",
-  "from-[var(--ds-chart-3)] to-[var(--ds-chart-4)]",
-  "from-[var(--ds-chart-5)] to-[var(--ds-chart-6)]",
-  "from-[var(--ds-chart-2)] to-[var(--ds-chart-4)]"
-];
+const AVATAR_GRADIENTS = ["from-[var(--ds-primary)] to-[var(--ds-primary-hover)]"];
 
 function dedupe(items: string[]) {
   const seen = new Set<string>();
@@ -155,7 +150,7 @@ function ScoreCell({
         highest
           ? "border-[var(--ds-success)] bg-[var(--ds-success-bg)]"
           : lowest
-            ? "border-[var(--ds-danger)]/50 bg-[var(--ds-danger-bg)]"
+            ? "border-[color:color-mix(in_srgb,var(--ds-danger)_50%,transparent)] bg-[var(--ds-danger-bg)]"
             : "border-[var(--ds-border)] bg-[var(--ds-surface)]"
       )}
     >

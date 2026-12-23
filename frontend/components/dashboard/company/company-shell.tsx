@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bell,
   Bookmark,
+  Briefcase,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -22,12 +23,11 @@ import {
   UserCircle,
   Users
 } from "lucide-react";
-import { AnimatedBackground } from "@/components/dashboard/shared/AnimatedBackground";
 import { PortalBrandHeader } from "@/components/brand/portal-brand-header";
 import { DashboardShellHeader } from "@/components/dashboard/shared/dashboard-shell-header";
 import { DashboardSidebarNav, type DashboardSidebarSection } from "@/components/dashboard/shared/dashboard-sidebar-nav";
 import { SidebarCollapseToggle } from "@/components/dashboard/shared/sidebar-collapse-toggle";
-import { ROLE_WELCOME_LABEL, ROLE_WELCOME_TAGLINE, getCompanyDashboardPath } from "@/lib/auth-routes";
+import { getCompanyDashboardPath } from "@/lib/auth-routes";
 import { hasSidebarModule, SIDEBAR_MODULE_KEYS, type SidebarModuleKey } from "@/lib/company-portal";
 import { AppIcon } from "@/components/icons/app-icon";
 import { FEATURE_FLAGS } from "@/constants/featureFlags";
@@ -105,6 +105,8 @@ function buildSections({
     },
     {
       title: "Hiring",
+      collapsible: true,
+      collapsibleIcon: Briefcase,
       items: [
         ...(canCreateInternships
           ? [{ label: "Post Internship", href: `${base}/hiring/post`, icon: <AppIcon icon={FilePlus2} /> }]
@@ -139,6 +141,8 @@ function buildSections({
     },
     {
       title: "Matching",
+      collapsible: true,
+      collapsibleIcon: Sparkles,
       items: [
         ...(has(SIDEBAR_MODULE_KEYS.AI_INSIGHTS)
           ? [{ label: "AI Matched Candidates", href: `${base}/matching/ai`, icon: <AppIcon icon={Sparkles} /> }]
@@ -153,6 +157,8 @@ function buildSections({
     },
     {
       title: "Feedback & Reports",
+      collapsible: true,
+      collapsibleIcon: ClipboardList,
       items: has(SIDEBAR_MODULE_KEYS.HIRING_REPORTS)
         ? [
             { label: "Feedback", href: `${base}/reports/feedback`, icon: <AppIcon icon={MessageSquare} /> },
@@ -163,6 +169,8 @@ function buildSections({
     },
     {
       title: "Company Admin",
+      collapsible: true,
+      collapsibleIcon: Users,
       items: [
         ...(has(SIDEBAR_MODULE_KEYS.HR_MANAGEMENT) || has(SIDEBAR_MODULE_KEYS.TEAM_MEMBERS)
           ? [{ label: "Recruiter Management", href: `${base}/team/recruiters`, icon: <AppIcon icon={Users} /> }]
@@ -227,10 +235,11 @@ export function CompanyShell({ welcomeName, companyAccountType, permissions, sid
           )}
         >
           <div className="shrink-0">
-            <PortalBrandHeader portalLabel="Company Portal" collapsed={railCollapsed} />
-            <div className={cn("mb-4 hidden lg:flex", collapsed ? "justify-center" : "justify-start")}>
-              <SidebarCollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} />
-            </div>
+            <PortalBrandHeader
+              portalLabel="Company Portal"
+              collapsed={railCollapsed}
+              action={<SidebarCollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} />}
+            />
           </div>
 
           <DashboardSidebarNav
@@ -244,10 +253,7 @@ export function CompanyShell({ welcomeName, companyAccountType, permissions, sid
         {mobileOpen && <button aria-label="Close menu" className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={() => setMobileOpen(false)} />}
 
         <div className="relative min-w-0 flex-1 overflow-hidden">
-          <AnimatedBackground className="opacity-75" />
           <DashboardShellHeader
-            welcomeLabel={ROLE_WELCOME_LABEL.company}
-            welcomeTagline={ROLE_WELCOME_TAGLINE.company}
             welcomeName={welcomeName || "Company"}
             mobileMenuOpen={mobileOpen}
             onOpenMenu={() => setMobileOpen(true)}
@@ -258,7 +264,7 @@ export function CompanyShell({ welcomeName, companyAccountType, permissions, sid
             onNotificationUnreadCountChange={setNotificationUnread}
           />
 
-          <main id="main-content" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-[1240px] p-4 lg:p-5 focus:outline-none">{children}</main>
+          <main id="main-content" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-[1240px] p-4 lg:p-8 focus:outline-none">{children}</main>
         </div>
       </div>
     </div>

@@ -9,8 +9,6 @@ import { ThemeToggleSwitch } from "@/components/theme/theme-toggle-switch";
 import { cn } from "@/lib/utils";
 
 type DashboardShellHeaderProps = {
-  welcomeLabel?: string;
-  welcomeTagline?: string;
   welcomeName?: string;
   meta?: string;
   compact?: boolean;
@@ -26,8 +24,6 @@ type DashboardShellHeaderProps = {
 };
 
 export function DashboardShellHeader({
-  welcomeLabel = "Welcome",
-  welcomeTagline,
   welcomeName,
   meta,
   compact = false,
@@ -70,13 +66,9 @@ export function DashboardShellHeader({
           </button>
           {compact ? null : (
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-accent)]">{welcomeLabel}</p>
-              <h1 className="truncate text-base font-bold leading-snug text-[var(--ds-text)] sm:text-lg">
-                {welcomeTagline || welcomeName || "User"}
-              </h1>
-              {welcomeTagline && welcomeName ? (
-                <p className="truncate text-sm text-[var(--ds-text-secondary)]">Hi, {welcomeName}</p>
-              ) : null}
+              <p className="truncate text-sm text-[var(--ds-text-secondary)]">
+                Hi, <span className="font-semibold text-[var(--ds-text)]">{welcomeName || "there"}</span>
+              </p>
               {meta && <p className="truncate text-xs capitalize text-[var(--ds-muted)]">{meta}</p>}
             </div>
           )}
@@ -86,7 +78,7 @@ export function DashboardShellHeader({
           {showJobAgentButton && (
             <Link
               href="/dashboard/intern/job-agent"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[var(--ds-primary)] to-[var(--ds-accent)] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:scale-105 hover:shadow-md sm:px-4 sm:text-sm"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--ds-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ds-text)] transition hover:bg-[var(--ds-hover)] sm:px-4 sm:text-sm"
             >
               <span aria-hidden>✦</span>
               <span className="hidden sm:inline">AI Job Agent</span>
@@ -95,7 +87,7 @@ export function DashboardShellHeader({
           )}
           <ThemeToggleSwitch />
           {bell}
-          <Button type="button" variant="secondary" size="sm" onClick={onLogout}>
+          <Button type="button" variant="ghost" size="sm" onClick={onLogout}>
             <AppIcon icon={LogOut} size="xs" className="text-current" />
             Logout
           </Button>

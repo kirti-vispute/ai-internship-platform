@@ -121,7 +121,7 @@ export function AdminHiringScoringPanel() {
                 onClick={() => selectTemplate(template.roleKey)}
                 className={`w-full rounded-lg border px-3 py-2 text-left text-sm transition ${
                   selectedKey === template.roleKey
-                    ? "border-[var(--ds-primary)] bg-[var(--ds-info-bg)] text-[var(--ds-primary-text)]"
+                    ? "border-[var(--ds-primary)] bg-[rgba(var(--ds-primary-rgb),0.1)] text-[var(--ds-primary-text)]"
                     : "border-[var(--ds-border)] hover:border-[var(--ds-border-strong)]"
                 }`}
               >

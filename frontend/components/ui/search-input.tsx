@@ -59,7 +59,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           placeholder={placeholder}
           aria-label={rest["aria-label"] || placeholder || "Search"}
           aria-busy={loading || undefined}
-          className={cn("ds-input pl-9", (showClear || loading) && "pr-9", className)}
+          className={cn("ds-input !pl-9", (showClear || loading) && "!pr-9", className)}
           {...rest}
         />
         {loading ? (

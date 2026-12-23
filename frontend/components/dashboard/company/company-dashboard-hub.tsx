@@ -195,11 +195,6 @@ export function CompanyDashboardHub({
                 ? "Company CEO Dashboard"
                 : "Company Dashboard"
           }
-          subtitle={
-            isHrScoped
-              ? "Your assigned recruitment workspace."
-              : "AI hiring intelligence for roles, pipeline, and interviews."
-          }
         />
 
         <CompanyDashboardMainGrid

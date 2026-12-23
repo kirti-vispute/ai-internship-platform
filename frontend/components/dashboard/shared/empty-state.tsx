@@ -62,15 +62,6 @@ export function EmptyState({
           className
         )}
       >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 0%, var(--ds-primary), transparent 60%)"
-          }}
-        />
-
         <motion.div
           className="relative mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl"
           style={{

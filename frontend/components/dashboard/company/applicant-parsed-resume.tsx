@@ -29,7 +29,7 @@ export function ApplicantParsedResume({ intern }: { intern?: InternLike }) {
 
   return (
     <div className="space-y-4">
-      <Card title="Summary" subtitle="Professional summary from the parsed resume.">
+      <Card title="Summary">
         {summaryText ? (
           <p className="text-sm leading-relaxed text-[var(--ds-text-secondary)]">{summaryText}</p>
         ) : (
@@ -43,7 +43,7 @@ export function ApplicantParsedResume({ intern }: { intern?: InternLike }) {
         </Card>
       )}
 
-      <Card title="Skills" subtitle="Extracted and normalized skills from the resume.">
+      <Card title="Skills">
         <SkillChips skills={parsed?.skills?.length ? parsed.skills : intern?.skills || []} />
         {!(parsed?.skills?.length || intern?.skills?.length) && (
           <p className="mt-2 text-sm text-[var(--ds-text-secondary)]">No skills extracted.</p>

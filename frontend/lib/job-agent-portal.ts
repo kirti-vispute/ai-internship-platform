@@ -33,35 +33,17 @@ export type JobAgentStatus = {
   trackedApplicationCount: number;
 };
 
-export type JobAgentSource =
-  | "internal"
-  | "remotive"
-  | "adzuna"
-  | "arbeitnow"
-  | "themuse"
-  | "remoteok"
-  | "greenhouse"
-  | "lever"
-  | "jooble"
-  | "naukri"
-  | "linkedin"
-  | "indeed"
-  | "wellfound";
+export type JobAgentSource = "internal" | "linkedin" | "indeed" | "naukri" | "unstop" | "hiredoor" | "greenhouse" | "lever";
 
 export const JOB_AGENT_SOURCE_LABELS: Record<JobAgentSource, string> = {
   internal: "CareerSetu",
-  remotive: "Remotive",
-  adzuna: "Adzuna",
-  arbeitnow: "Arbeitnow",
-  themuse: "The Muse",
-  remoteok: "Remote OK",
-  greenhouse: "Greenhouse",
-  lever: "Lever",
-  jooble: "Jooble",
-  naukri: "Naukri",
   linkedin: "LinkedIn",
   indeed: "Indeed",
-  wellfound: "Wellfound"
+  naukri: "Naukri",
+  unstop: "Unstop",
+  hiredoor: "HireDoor",
+  greenhouse: "Greenhouse",
+  lever: "Lever"
 };
 
 export type JobAgentExperienceLevelTag = "internship" | "fresher_entry" | "mid_senior" | "unspecified_full_time" | "unspecified";
@@ -76,7 +58,7 @@ export const JOB_AGENT_CATEGORY_LABELS: Record<JobAgentExperienceLevelTag, strin
 
 export type JobProviderHealth = {
   source: string;
-  status: "ok" | "failed" | "partial" | "skipped" | "needs_credentials" | "no_legitimate_api";
+  status: "ok" | "failed" | "partial" | "skipped" | "needs_credentials";
   reason: string;
   jobsFetched: number;
   lastRunAt: string | null;
@@ -277,6 +259,59 @@ export async function updateJobAgentMaterials(
     { method: "PATCH", body: JSON.stringify(payload) }
   );
   return response.application;
+}
+
+export type JobAgentPick = {
+  id: string;
+  source: JobAgentSource;
+  sourceId: string;
+  title: string;
+  companyName: string;
+  fitScore: number;
+  why: string;
+  nextStep: string;
+};
+
+/** `provider` is "rules" when the AI was unavailable and the fit scores were used instead. */
+export type JobAgentBrief = { provider: string; headline: string; picks: JobAgentPick[]; skillGaps: string[] };
+
+export type JobAgentAnalysis = {
+  provider: string;
+  verdict: "apply" | "stretch" | "skip";
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+  resumeTips: string[];
+  interviewQuestions: string[];
+};
+
+export async function fetchJobAgentBrief() {
+  const response = await apiRequest<{ brief: JobAgentBrief }>("/api/job-agent/insights/brief", { method: "POST" });
+  return response.brief;
+}
+
+export async function fetchJobAgentAnalysis(job: Pick<UnifiedJob, "source" | "sourceId">) {
+  const response = await apiRequest<{ analysis: JobAgentAnalysis }>("/api/job-agent/insights/job", {
+    method: "POST",
+    body: JSON.stringify({ jobSource: job.source, jobRef: job.sourceId })
+  });
+  return response.analysis;
+}
+
+/** Ready-made searches on the job sites themselves; these need no API key. */
+export function buildJobSearchLinks(role: string, location: string) {
+  const name = role.trim().replace(/\s*\bintern(ship)?\b/gi, "").trim() || "software developer";
+  const place = location.trim();
+  const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const enc = encodeURIComponent;
+  return [
+    { label: "LinkedIn", url: `https://www.linkedin.com/jobs/search/?keywords=${enc(`${name} intern`)}&location=${enc(place || "India")}` },
+    { label: "Indeed", url: `https://in.indeed.com/jobs?q=${enc(`${name} internship`)}&l=${enc(place)}` },
+    // Naukri's "-internship-jobs" pages came back empty, so this searches the role itself.
+    { label: "Naukri", url: `https://www.naukri.com/${slug(name)}-jobs${place ? `-in-${slug(place)}` : ""}` },
+    { label: "Unstop", url: `https://unstop.com/internship?oppstatus=open&searchTerm=${enc(name)}` },
+    { label: "HireDoor", url: `https://hiredoor.in/jobs?q=${enc(name)}` }
+  ];
 }
 
 export function isSafeExternalUrl(url?: string | null): boolean {

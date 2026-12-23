@@ -65,7 +65,7 @@ function SidebarSectionItems({
   collapsed?: boolean;
 }) {
   return (
-    <ul className={cn("mt-2.5 space-y-1.5", collapsed && "flex flex-col items-center space-y-1")}>
+    <ul className={cn("space-y-0.5", collapsed && "flex flex-col items-center space-y-1")}>
       {items.map((item) => {
         const active = isItemActive(pathname, item.href) || pendingHref === item.href;
         const muted = item.navVariant === "muted";
@@ -84,11 +84,8 @@ function SidebarSectionItems({
               "group relative flex items-center gap-2.5 rounded-xl py-2.5 pl-3.5 pr-3 text-sm font-medium transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]",
               collapsed && "h-11 w-11 justify-center gap-0 p-0",
               active
-                ? "bg-[var(--ds-surface-raised)] text-[var(--ds-accent)] shadow-[0_4px_14px_var(--ds-shadow)]"
-                : cn(
-                    "text-[var(--ds-muted)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]",
-                    !collapsed && "hover:translate-x-0.5"
-                  ),
+                ? "bg-[var(--ds-surface-raised)] text-[var(--ds-accent)]"
+                : "text-[var(--ds-muted)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]",
               muted && "opacity-90"
             )}
           >
@@ -143,6 +140,8 @@ function CollapsibleSidebarSection({
   const [open, setOpen] = useState(hasActiveChild);
   const panelId = `sidebar-section-${slugifySectionTitle(section.title)}`;
   const HeaderIcon = section.collapsibleIcon ?? UserCircle2;
+  // A closed section must not hide unread counts.
+  const badge = section.items.reduce((total, item) => total + (item.badge || 0), 0);
 
   useEffect(() => {
     if (hasActiveChild) setOpen(true);
@@ -169,21 +168,19 @@ function CollapsibleSidebarSection({
         aria-expanded={open}
         aria-controls={panelId}
         className={cn(
-          "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors duration-100 hover:bg-[var(--ds-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]",
-          hasActiveChild && !open && "bg-[var(--ds-hover)]"
+          "flex w-full items-center gap-2.5 rounded-xl py-2.5 pl-3.5 pr-3 text-left text-sm font-medium transition-colors duration-150 hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ds-focus-ring)]",
+          hasActiveChild ? "text-[var(--ds-text)]" : "text-[var(--ds-muted)]"
         )}
       >
-        <AppIcon icon={HeaderIcon} size="xs" className={hasActiveChild ? "!text-[var(--ds-accent)]" : undefined} />
-        <span
-          className={cn(
-            "flex-1 text-[11px] font-semibold uppercase tracking-[0.14em]",
-            hasActiveChild ? "text-[var(--ds-text)]" : "text-[var(--ds-muted)]"
-          )}
-        >
-          {section.title}
-        </span>
+        <AppIcon icon={HeaderIcon} className="!text-current" />
+        <span className="flex-1">{section.title}</span>
         {hasActiveChild && !open ? (
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ds-primary-text)] dark:bg-[var(--ds-primary)]" aria-hidden />
+        ) : null}
+        {badge > 0 && !open ? (
+          <span className="rounded-full bg-[var(--ds-primary)] px-2 py-0.5 text-[10px] font-bold text-[var(--ds-on-primary)]">
+            {badge > 9 ? "9+" : badge}
+          </span>
         ) : null}
         <motion.span
           animate={{ rotate: open ? 90 : 0 }}
@@ -204,14 +201,16 @@ function CollapsibleSidebarSection({
             transition={{ duration: 0.22, ease: "easeInOut" }}
             className="overflow-hidden"
           >
-            <SidebarSectionItems
-              items={section.items}
-              pathname={pathname}
-              pendingHref={pendingHref}
-              isItemActive={isItemActive}
-              warmRoute={warmRoute}
-              onItemClick={onItemClick}
-            />
+            <div className="ml-[1.35rem] mt-0.5 border-l border-[var(--ds-border)] pl-2">
+              <SidebarSectionItems
+                items={section.items}
+                pathname={pathname}
+                pendingHref={pendingHref}
+                isItemActive={isItemActive}
+                warmRoute={warmRoute}
+                onItemClick={onItemClick}
+              />
+            </div>
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -235,6 +234,13 @@ function SidebarNavInner({ sections, isItemActive, onNavigate, collapsed = false
     [router]
   );
 
+  // Sibling routes nest (profile, profile/edit): only the longest match is current.
+  const currentHref = sections
+    .flatMap((section) => section.items.map((item) => item.href))
+    .filter((href) => isItemActive(pathname, href))
+    .sort((a, b) => b.length - a.length)[0];
+  const isCurrent = useCallback((_: string, href: string) => href === currentHref, [currentHref]);
+
   const onItemClick = useCallback(
     (href: string) => {
       warmRoute(href, true);
@@ -248,7 +254,7 @@ function SidebarNavInner({ sections, isItemActive, onNavigate, collapsed = false
     <nav
       aria-label="Primary"
       className={cn(
-        "sidebar-nav-scroll mt-4 min-h-0 flex-1 space-y-4 pr-1 pb-3",
+        "sidebar-nav-scroll min-h-0 flex-1 space-y-1 pr-1 pb-3",
         collapsed && "flex flex-col items-center pr-0"
       )}
     >
@@ -263,7 +269,7 @@ function SidebarNavInner({ sections, isItemActive, onNavigate, collapsed = false
               section={section}
               pathname={pathname}
               pendingHref={pendingHref}
-              isItemActive={isItemActive}
+              isItemActive={isCurrent}
               warmRoute={warmRoute}
               onItemClick={onItemClick}
             />
@@ -272,18 +278,12 @@ function SidebarNavInner({ sections, isItemActive, onNavigate, collapsed = false
 
         return (
           <div key={section.title} className={collapsed ? "w-full" : undefined}>
-            {collapsed ? (
-              index > 0 ? <div className="mx-auto mb-1 h-px w-8 bg-[var(--ds-border)]" aria-hidden /> : null
-            ) : (
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">
-                {section.title}
-              </p>
-            )}
+            {collapsed && index > 0 ? <div className="mx-auto mb-1 h-px w-8 bg-[var(--ds-border)]" aria-hidden /> : null}
             <SidebarSectionItems
               items={section.items}
               pathname={pathname}
               pendingHref={pendingHref}
-              isItemActive={isItemActive}
+              isItemActive={isCurrent}
               warmRoute={warmRoute}
               onItemClick={onItemClick}
               collapsed={collapsed}

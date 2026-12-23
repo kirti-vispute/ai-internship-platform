@@ -202,12 +202,7 @@ export function CertificationsModule() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm text-[var(--ds-muted)]">
-            Submit proof after completing a course. Certifications become Verified only after admin approval.
-          </p>
-        </div>
+      <div className="flex">
         <Button type="button" onClick={() => setShowForm((v) => !v)} className="inline-flex items-center gap-2">
           <AppIcon icon={Plus} size="xs" />
           Add Certification
@@ -220,12 +215,14 @@ export function CertificationsModule() {
         </div>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Total" value={stats.total} icon={<AppIcon icon={Award} size="sm" />} />
-        <StatTile label="Verified" value={stats.verified} icon={<AppIcon icon={CheckCircle2} size="sm" />} />
-        <StatTile label="Pending" value={stats.pending} icon={<AppIcon icon={Clock3} size="sm" />} />
-        <StatTile label="Rejected" value={stats.rejected} icon={<AppIcon icon={XCircle} size="sm" />} />
-      </div>
+      {stats.total > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatTile label="Total" value={stats.total} icon={<AppIcon icon={Award} size="sm" />} />
+          <StatTile label="Verified" value={stats.verified} icon={<AppIcon icon={CheckCircle2} size="sm" />} />
+          <StatTile label="Pending" value={stats.pending} icon={<AppIcon icon={Clock3} size="sm" />} />
+          <StatTile label="Rejected" value={stats.rejected} icon={<AppIcon icon={XCircle} size="sm" />} />
+        </div>
+      ) : null}
 
       {showForm ? (
         <form onSubmit={handleSubmit} className={cn(card, "space-y-4 p-6")}>
@@ -343,8 +340,6 @@ export function CertificationsModule() {
         <EmptyState
           title="No Certifications Submitted Yet"
           description="Complete a course from your learning path, then upload proof here for verification."
-          ctaLabel="Add Certification"
-          onCtaClick={() => setShowForm(true)}
         />
       ) : (
         <div className="grid gap-4">

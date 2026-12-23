@@ -67,7 +67,6 @@ export function ActiveJobsPanel({
       id="hiring-active-jobs"
       icon={Briefcase}
       title="Active Job Postings"
-      description="What roles am I hiring for?"
     >
       {activeJobs.length === 0 ? (
         <CompanyDashboardEmptyState

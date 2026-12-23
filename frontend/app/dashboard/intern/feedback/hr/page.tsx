@@ -56,7 +56,6 @@ export default function HrFeedbackPage() {
           <DashboardPageHeader
             eyebrow="Feedback"
             title="HR Feedback"
-            subtitle="Recruiter feedback, ratings, and improvement notes on your applications."
           />
           {loading ? (
             <SkeletonList rows={3} />
@@ -82,7 +81,7 @@ export default function HrFeedbackPage() {
                           {item.internship} · {item.company}
                         </p>
                         {item.rating && (
-                          <span className="rounded-full bg-[var(--ds-info-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--ds-primary-text)]">
+                          <span className="rounded-full bg-[rgba(var(--ds-primary-rgb),0.1)] px-2 py-0.5 text-xs font-semibold text-[var(--ds-primary-text)]">
                             {item.rating}/5
                           </span>
                         )}

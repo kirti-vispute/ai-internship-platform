@@ -65,10 +65,10 @@ export default function SavedInternshipsPage() {
 
   return (
     <>
-      <SectionPanel title="Saved Internships" subtitle="Track opportunities you want to revisit.">
+      <SectionPanel title="Saved Internships">
           {shouldBlockPageContent(saved) && loading && <SkeletonList rows={3} />}
-          {error && <div className="rounded-xl border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</div>}
-          {!error && applySuccess && <div className="rounded-xl border border-[var(--ds-success)]/40 bg-[var(--ds-success-bg)] px-4 py-3 text-sm text-[var(--ds-success)]">{applySuccess}</div>}
+          {error && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</div>}
+          {!error && applySuccess && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-success)_40%,transparent)] bg-[var(--ds-success-bg)] px-4 py-3 text-sm text-[var(--ds-success)]">{applySuccess}</div>}
           {!loading && !error && saved.length === 0 && (
             <BrandedEmptyState preset={BRANDED_EMPTY_STATES.savedInternships} presetKey="savedInternships" />
           )}

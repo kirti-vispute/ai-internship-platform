@@ -22,8 +22,8 @@ type InsightCard = {
 };
 
 const TONE_STYLES: Record<InsightCard["tone"], string> = {
-  primary: "bg-[var(--ds-info-bg)] text-[var(--ds-primary-text)]",
-  violet: "bg-[var(--ds-accent)]/10 text-[var(--ds-accent)]",
+  primary: "bg-[rgba(var(--ds-primary-rgb),0.1)] text-[var(--ds-primary-text)]",
+  violet: "bg-[color:color-mix(in_srgb,var(--ds-accent)_10%,transparent)] text-[var(--ds-accent)]",
   emerald: "bg-[var(--ds-success-bg)] text-[var(--ds-success)]",
   sky: "bg-[var(--ds-info-bg)] text-[var(--ds-info)]"
 };

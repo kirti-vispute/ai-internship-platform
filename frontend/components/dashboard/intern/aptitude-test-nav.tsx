@@ -45,7 +45,7 @@ function SetCard({
       className={cn(
         "rounded-lg border px-3 py-2.5 transition-colors",
         active
-          ? "border-[var(--ds-primary)]/50 bg-[var(--ds-info-bg)]"
+          ? "border-[color:color-mix(in_srgb,var(--ds-primary)_50%,transparent)] bg-[rgba(var(--ds-primary-rgb),0.1)]"
           : locked
             ? "border-[var(--ds-border)] bg-[var(--ds-surface)] opacity-75"
             : "border-[var(--ds-border)] bg-[var(--ds-card)]"
@@ -54,14 +54,14 @@ function SetCard({
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-[var(--ds-text)]">{title}</p>
         {best != null ? (
-          <span className="text-[10px] tabular-nums text-[var(--ds-muted)]">Best {best}</span>
+          <span className="text-xs tabular-nums text-[var(--ds-muted)]">Best {best}</span>
         ) : null}
       </div>
-      <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--ds-muted)]">
+      <p className="mt-1 flex items-center gap-1 text-xs text-[var(--ds-muted)]">
         <AppIcon icon={Clock} size="xs" />
         {durationMinutes} min · {questionCount} Q · Fullscreen
       </p>
-      <p className="mt-1 text-[10px] text-[var(--ds-muted)]">
+      <p className="mt-1 text-xs text-[var(--ds-muted)]">
         {attemptsUsed}/{MAX_ATTEMPTS_PER_TEST} attempts used
       </p>
       <button
@@ -89,7 +89,7 @@ function SetCard({
 export function AptitudeTestNav({ activeTestId, inExam, onStart, canStart, className }: Props) {
   return (
     <div className={cn("space-y-2", className)}>
-      <p className="mb-3 hidden text-[11px] font-semibold uppercase tracking-wider text-[var(--ds-muted)] lg:block">
+      <p className="mb-3 hidden text-xs font-semibold uppercase tracking-wider text-[var(--ds-muted)] lg:block">
         Test Sets
       </p>
       {APTITUDE_TEST_META.map((set) => {

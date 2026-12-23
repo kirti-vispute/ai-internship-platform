@@ -83,7 +83,7 @@ export default function InternSkillGapPage() {
         ) : (
           <div className="space-y-5">
             {error && (
-              <div className="rounded-xl border border-[var(--ds-danger)]/40 bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">
+              <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">
                 {error}
               </div>
             )}

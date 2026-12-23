@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import {
   Camera,
   CameraOff,
+  Captions,
   ChevronLeft,
   ChevronRight,
   Hand,
+  LogOut,
   Maximize,
   Minimize,
   MessageSquare,
@@ -38,6 +40,8 @@ import { applySinkId } from "@/lib/interview-audio-utils";
 import { FEATURE_FLAGS } from "@/constants/featureFlags";
 import { InterviewAudioControls } from "@/components/interview/interview-audio-controls";
 import { InterviewLobby } from "@/components/interview/interview-lobby";
+import { LiveTranscriptWindow, type TranscriptLine } from "@/components/interview/live-transcript-window";
+import { useSpeechTranscription, type SpeechSegment } from "@/lib/use-speech-transcription";
 import { getInterviewJoinErrorMessage } from "@/lib/interview-join";
 
 type InterviewRoomShellProps = {
@@ -77,7 +81,10 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   const [outcome, setOutcome] = useState<InterviewOutcome>(null);
   const [ending, setEnding] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Open beside the video on wide screens; on phones it would cover the call.
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches
+  );
   const [activePanel, setActivePanel] = useState<"chat" | "profile" | "notes" | "people">("chat");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenSupported] = useState(
@@ -88,6 +95,21 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   const [socketReady, setSocketReady] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
   const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [transcriptLines, setTranscriptLines] = useState<TranscriptLine[]>([]);
+  const lastInterimSentRef = useRef(0);
+
+  const upsertTranscriptLine = (line: Omit<TranscriptLine, "at"> & { at?: number }) => {
+    setTranscriptLines((prev) => {
+      const index = prev.findIndex((item) => item.key === line.key);
+      if (index >= 0) {
+        const next = prev.slice();
+        next[index] = { ...prev[index], text: line.text, final: line.final };
+        return next;
+      }
+      return [...prev, { ...line, at: line.at ?? Date.now() }].slice(-300);
+    });
+  };
 
   const interviewSocket = useInterviewSocket({
     onJoined: ({ room, participants }) => {
@@ -123,6 +145,19 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
     onHandRaise: (payload) => {
       webrtc.patchPeer(payload.socketId, { handRaised: payload.raised });
     },
+    onTranscript: (event) => {
+      // Remote participant's speech, transcribed in their own browser.
+      const peer = webrtc.peers.find((item) => item.socketId === event.socketId);
+      const rawName = peer?.name || "";
+      const speaker = (rawName.includes("@") ? rawName.split("@")[0] : rawName) || (event.role === "company" ? "Interviewer" : "Candidate");
+      upsertTranscriptLine({
+        key: `${event.socketId}:${event.id}`,
+        speaker,
+        self: false,
+        text: event.text,
+        final: event.final
+      });
+    },
     onNotesSync: (syncPayload) => {
       // Another HR viewer saved notes. Skip while this user is actively
       // typing so their in-progress edit isn't clobbered mid-keystroke;
@@ -141,6 +176,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
       pushToast({ title: "Disconnected", message: "This room was opened in another tab or window.", variant: "error" });
       router.push(session.role ? getDashboardPathForRole(session.role) : "/");
     },
+    onDisconnect: () => setSocketReady(false),
     onReconnect: () => {
       pushToast({ title: "Reconnected", variant: "success" });
     }
@@ -149,6 +185,21 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   const webrtc = useInterviewMesh({
     enabled: Boolean(payload) && !sessionEnded,
     onSignal: (targetSocketId, signal) => sendSignalRef.current(targetSocketId, signal)
+  });
+
+  const handleSpeechSegment = (segment: SpeechSegment) => {
+    upsertTranscriptLine({ key: `self:${segment.id}`, speaker: "You", self: true, text: segment.text, final: segment.final });
+    if (!socketReady) return;
+    // Interim text updates arrive many times a second; throttle what is relayed.
+    const now = Date.now();
+    if (!segment.final && now - lastInterimSentRef.current < 300) return;
+    if (!segment.final) lastInterimSentRef.current = now;
+    interviewSocket.sendTranscript(roomId, segment);
+  };
+
+  const speech = useSpeechTranscription({
+    enabled: transcriptOpen && lobbyDone && !sessionEnded && webrtc.micReady && !webrtc.muted,
+    onSegment: handleSpeechSegment
   });
 
   useEffect(() => {
@@ -226,7 +277,18 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
     // re-trigger this effect, or every join response would immediately
     // leave + rejoin the socket room in a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lobbyDone, roomId, interviewSocket]);
+  }, [lobbyDone, roomId, interviewSocket, bootstrapAttempt]);
+
+  // Others only learn mic, camera and sharing state from these updates, so send it
+  // on join, on every change, and again whenever someone new arrives.
+  useEffect(() => {
+    if (!socketReady) return;
+    interviewSocket.updateParticipantStatus(roomId, {
+      muted: webrtc.muted || !webrtc.micReady,
+      cameraOff: webrtc.cameraOff,
+      screenSharing: webrtc.screenSharing
+    });
+  }, [socketReady, roomId, interviewSocket, webrtc.muted, webrtc.micReady, webrtc.cameraOff, webrtc.screenSharing, webrtc.peers.length]);
 
   useEffect(() => {
     if (!payload?.room.startedAt || sessionEnded) return undefined;
@@ -352,19 +414,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   }
 
   function handleToggleMute() {
-    if (!webrtc.micReady) return;
-    const next = webrtc.toggleMute();
-    if (socketReady) interviewSocket.updateParticipantStatus(roomId, { muted: next });
-  }
-
-  function handleToggleCamera() {
-    const next = webrtc.toggleCamera();
-    if (socketReady) interviewSocket.updateParticipantStatus(roomId, { cameraOff: next });
-  }
-
-  async function handleToggleScreenShare() {
-    const sharing = await webrtc.toggleScreenShare();
-    if (socketReady) interviewSocket.updateParticipantStatus(roomId, { screenSharing: sharing });
+    if (webrtc.micReady) webrtc.toggleMute();
   }
 
   function handleToggleHandRaise() {
@@ -377,6 +427,8 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
     if (!payload?.room.scheduledTime) return companyName;
     return `${companyName} · ${new Date(payload.room.scheduledTime).toLocaleString()}`;
   }, [companyName, payload?.room.scheduledTime]);
+
+  const exitToDashboard = () => router.push(session.role ? getDashboardPathForRole(session.role) : "/");
 
   const connectedPeerCount = webrtc.peers.filter((peer) => peer.connectionState === "connected").length;
   const totalParticipants = webrtc.peers.length + 1;
@@ -431,11 +483,12 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
         selectedAudioDeviceId={webrtc.selectedAudioDeviceId}
         selectedVideoDeviceId={webrtc.selectedVideoDeviceId}
         onToggleMute={handleToggleMute}
-        onToggleCamera={handleToggleCamera}
+        onToggleCamera={webrtc.toggleCamera}
         onSelectAudioDevice={(deviceId) => void webrtc.switchAudioInput(deviceId)}
         onSelectVideoDevice={(deviceId) => void webrtc.switchVideoInput(deviceId)}
         onRetryMedia={() => void webrtc.retryMediaAccess()}
         onJoin={() => setLobbyDone(true)}
+        onLeave={exitToDashboard}
       />
     );
   }
@@ -448,18 +501,18 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
           <h1 className="text-lg font-semibold text-[var(--ds-text)]">{jobTitle}</h1>
           <p className="text-xs text-[var(--ds-muted)]">{headerSubtitle}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="hidden items-center gap-1 text-xs text-[var(--ds-muted)] sm:flex">
             <Users className="h-3.5 w-3.5" />
             {connectedPeerCount + 1}/{totalParticipants} connected
           </div>
-          <div className="rounded-full border border-[var(--ds-border)] px-3 py-1 font-mono text-sm text-[var(--ds-success)]">
+          <div className="inline-flex h-9 items-center rounded-full border border-[var(--ds-border)] px-3 font-mono text-sm text-[var(--ds-success)]">
             {formatDuration(elapsedSeconds)}
           </div>
           {fullscreenSupported ? (
             <button
               type="button"
-              className="rounded-full border border-[var(--ds-border)] p-2 text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--ds-border)] text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)]"
               onClick={() => void handleToggleFullscreen()}
               aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
               title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
@@ -471,7 +524,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
             <Button
               type="button"
               size="sm"
-              className="bg-[var(--ds-danger)] text-[var(--ds-on-danger)] hover:brightness-110"
+              className="h-9 bg-[var(--ds-danger)] text-[var(--ds-on-danger)] hover:brightness-110"
               disabled={sessionEnded || ending}
               onClick={handleEndInterview}
             >
@@ -482,16 +535,34 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
         </div>
       </header>
 
+      {transcriptOpen ? (
+        <LiveTranscriptWindow
+          lines={transcriptLines}
+          state={speech.state}
+          micMuted={webrtc.muted}
+          micReady={webrtc.micReady}
+          onClose={() => setTranscriptOpen(false)}
+          onClear={() => setTranscriptLines([])}
+        />
+      ) : null}
+
       <div className="flex min-h-0 flex-1">
         <main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col focus:outline-none">
-          <div className="relative flex-1 p-4">
+          <div className="relative flex min-h-0 flex-1 flex-col p-4">
+            {!socketReady && !sessionEnded && webrtc.peers.length > 0 ? (
+              <p role="status" className="mb-3 rounded-xl border border-[var(--ds-warning)] bg-[var(--ds-warning-bg)] px-3 py-2 text-center text-xs text-[var(--ds-warning)]">
+                Connection lost. Reconnecting...
+              </p>
+            ) : null}
             <div
-              className="grid h-full min-h-[420px] gap-3"
+              className="grid min-h-[320px] flex-1 gap-3"
               style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}
             >
               {webrtc.peers.length === 0 ? (
                 <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surface)]">
-                  <p className="text-sm text-[var(--ds-muted)]">Waiting for other participants to join...</p>
+                  <p role="status" className="text-sm text-[var(--ds-muted)]">
+                    {socketReady || sessionEnded ? "Waiting for other participants to join..." : "Connecting to the room..."}
+                  </p>
                 </div>
               ) : (
                 webrtc.peers.map((peer) => (
@@ -502,6 +573,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
                 label={webrtc.screenSharing ? "You · Presenting" : "You"}
                 videoRef={webrtc.localVideoRef}
                 showPlaceholder={webrtc.cameraOff && !webrtc.screenSharing}
+                contain={webrtc.screenSharing}
                 placeholder={
                   webrtc.mediaMode === "audio-only"
                     ? "Voice-only mode"
@@ -514,6 +586,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
                 muted
               />
             </div>
+            <div className="shrink-0">
             <InterviewAudioControls
               muted={webrtc.muted}
               mediaError={webrtc.mediaError}
@@ -531,6 +604,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
               onSelectVideoDevice={(deviceId) => void webrtc.switchVideoInput(deviceId)}
               onSelectSpeakerDevice={(deviceId) => webrtc.switchSpeaker(deviceId)}
             />
+            </div>
             {webrtc.screenShareError ? (
               <p className="mt-2 text-center text-xs text-[var(--ds-warning)]">{webrtc.screenShareError}</p>
             ) : null}
@@ -556,7 +630,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
           </div>
 
           <div className="border-t border-[var(--ds-border)] px-4 py-3">
-            <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-3">
+            <div className="mx-auto flex max-w-2xl flex-wrap items-stretch justify-center gap-3">
               <ControlButton
                 active={webrtc.muted || !webrtc.micReady}
                 label={webrtc.muted ? "Unmute" : "Mute"}
@@ -568,14 +642,14 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
                 active={webrtc.cameraOff}
                 label={webrtc.cameraOff ? "Start video" : "Stop video"}
                 icon={webrtc.cameraOff ? CameraOff : Camera}
-                onClick={handleToggleCamera}
+                onClick={webrtc.toggleCamera}
                 disabled={sessionEnded}
               />
               <ControlButton
                 active={webrtc.screenSharing}
                 label={webrtc.screenSharing ? "Stop sharing" : "Share screen"}
                 icon={MonitorUp}
-                onClick={() => void handleToggleScreenShare()}
+                onClick={() => void webrtc.toggleScreenShare()}
                 disabled={sessionEnded}
               />
               <ControlButton
@@ -585,11 +659,20 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
                 onClick={handleToggleHandRaise}
                 disabled={sessionEnded}
               />
+              <ControlButton
+                active={transcriptOpen}
+                tone="primary"
+                label={transcriptOpen ? "Hide captions" : "Captions"}
+                icon={Captions}
+                onClick={() => setTranscriptOpen((value) => !value)}
+              />
+              {isHr ? null : <ControlButton label="Leave" icon={LogOut} onClick={exitToDashboard} />}
               <button
                 type="button"
-                className="rounded-xl border border-[var(--ds-border)] px-3 py-2 text-xs text-[var(--ds-text-secondary)] lg:hidden"
+                className="flex min-w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--ds-border)] px-4 py-2 text-xs text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)] lg:hidden"
                 onClick={() => setSidebarOpen((value) => !value)}
               >
+                <MessageSquare className="h-5 w-5" />
                 {sidebarOpen ? "Hide panel" : "Show panel"}
               </button>
             </div>
@@ -643,7 +726,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
                             key={message._id}
                             className={`rounded-xl px-3 py-2 text-sm ${
                               message.senderRole === payload.participantRole
-                                ? "ml-8 bg-[var(--ds-primary)]/20 text-[var(--ds-text)]"
+                                ? "ml-8 bg-[color:color-mix(in_srgb,var(--ds-primary)_20%,transparent)] text-[var(--ds-text)]"
                                 : "mr-8 bg-[var(--ds-surface-raised)] text-[var(--ds-text)]"
                             }`}
                           >
@@ -839,8 +922,9 @@ function RemoteVideoTile({ peer, speakerDeviceId }: { peer: MeshPeer; speakerDev
   const showPlaceholder = connecting || (peer.cameraOff && !peer.screenSharing);
 
   return (
-    <div className="relative min-h-[240px] overflow-hidden rounded-2xl border border-[var(--ds-primary)]/40 bg-black">
-      <video ref={videoRef} autoPlay playsInline muted className="h-full min-h-[240px] w-full object-cover" />
+    // A shared screen takes the full row and is never cropped, so it can be read.
+    <div className={`relative min-h-[240px] overflow-hidden rounded-2xl border border-[color:color-mix(in_srgb,var(--ds-primary)_40%,transparent)] bg-black ${peer.screenSharing ? "order-first col-span-full min-h-[55vh]" : ""}`}>
+      <video ref={videoRef} autoPlay playsInline muted className={`h-full min-h-[240px] w-full ${peer.screenSharing ? "absolute inset-0 object-contain" : "object-cover"}`} />
       <audio ref={audioRef} autoPlay playsInline className="hidden" aria-hidden="true" />
       {showPlaceholder ? (
         <div className="absolute inset-0 flex items-center justify-center bg-black/70">
@@ -883,7 +967,8 @@ function VideoTile({
   showPlaceholder,
   muted,
   participantMuted,
-  handRaised
+  handRaised,
+  contain
 }: {
   label: string;
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -892,10 +977,11 @@ function VideoTile({
   muted?: boolean;
   participantMuted?: boolean;
   handRaised?: boolean;
+  contain?: boolean;
 }) {
   return (
     <div className="relative min-h-[240px] overflow-hidden rounded-2xl border border-[var(--ds-border)] bg-black">
-      <video ref={videoRef} autoPlay playsInline muted={muted} className="h-full min-h-[240px] w-full object-cover" />
+      <video ref={videoRef} autoPlay playsInline muted={muted} className={`h-full min-h-[240px] w-full ${contain ? "object-contain" : "object-cover"}`} />
       {showPlaceholder ? (
         <div className="absolute inset-0 flex items-center justify-center bg-black/70">
           <p className="px-4 text-center text-sm text-white/70">{placeholder}</p>
@@ -960,12 +1046,14 @@ function ControlButton({
   label,
   icon: Icon,
   active,
+  tone = "danger",
   disabled,
   onClick
 }: {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   active?: boolean;
+  tone?: "danger" | "primary";
   disabled?: boolean;
   onClick: () => void;
 }) {
@@ -974,8 +1062,8 @@ function ControlButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex flex-col items-center gap-1 rounded-2xl px-4 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50 ${
-        active ? "bg-[var(--ds-danger)] text-[var(--ds-on-danger)]" : "bg-[var(--ds-surface-raised)] text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)]"
+      className={`flex min-w-[5.5rem] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-4 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        active ? (tone === "primary" ? "bg-[var(--ds-primary)] text-white" : "bg-[var(--ds-danger)] text-[var(--ds-on-danger)]") : "bg-[var(--ds-surface-raised)] text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)]"
       }`}
     >
       <Icon className="h-5 w-5" />
@@ -1000,7 +1088,7 @@ function PanelTab({
       type="button"
       onClick={onClick}
       className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs ${
-        active ? "bg-[var(--ds-primary)]/20 text-[var(--ds-accent)]" : "text-[var(--ds-muted)] hover:bg-[var(--ds-hover)]"
+        active ? "bg-[color:color-mix(in_srgb,var(--ds-primary)_20%,transparent)] text-[var(--ds-accent)]" : "text-[var(--ds-muted)] hover:bg-[var(--ds-hover)]"
       }`}
     >
       <Icon className="h-3.5 w-3.5" />

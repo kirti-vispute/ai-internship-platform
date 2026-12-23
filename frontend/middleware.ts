@@ -30,9 +30,11 @@ export function middleware(request: NextRequest) {
   // host-source allowances and only trust scripts carrying this nonce (or
   // loaded by an already-trusted, nonced script) — this is what lets us keep
   // script-src free of 'unsafe-inline' despite Next's inline RSC bootstrap.
+  // 'wasm-unsafe-eval' only permits compiling WebAssembly (the on-device face
+  // model used by interview gaze proctoring); it does not allow eval() of strings.
   const cspHeader = `
     default-src 'self';
-    script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${devScriptPolicy};
+    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${devScriptPolicy};
     style-src 'self' 'unsafe-inline';
     img-src ${imgSrc};
     font-src 'self' data:;

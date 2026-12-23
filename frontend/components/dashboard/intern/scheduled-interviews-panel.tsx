@@ -58,7 +58,6 @@ export function ScheduledInterviewsPanel({
     <>
       <SectionPanel
         title="Scheduled Interviews"
-        subtitle="Track every upcoming and active interview in one place."
         titleIcon={CalendarDays}
       >
         {compact ? (
@@ -118,7 +117,7 @@ export function ScheduledInterviewsPanel({
       </SectionPanel>
 
       {!compact && pastInterviews.length > 0 ? (
-        <SectionPanel title="Interview History" subtitle="Completed and cancelled interviews from your applications.">
+        <SectionPanel title="Interview History">
           <div className="grid gap-3">
             {pastInterviews.slice(0, 10).map((item) => (
               <article

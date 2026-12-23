@@ -6,7 +6,7 @@ import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-pag
 export default function InternResumePage() {
   return (
     <div className="dashboard-stack">
-      <DashboardPageHeader eyebrow="My Profile" title="Resume" subtitle="Upload, preview, and review parsed resume data." />
+      <DashboardPageHeader eyebrow="My Profile" title="Resume" />
       <InternResumePanel />
     </div>
   );

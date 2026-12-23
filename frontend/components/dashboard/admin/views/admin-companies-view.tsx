@@ -141,7 +141,7 @@ export function AdminCompaniesView({
                 </div>
 
                 {canVerifyCompanies && (
-                  <div className="flex flex-col items-stretch gap-2">
+                  <div className="flex w-full flex-wrap items-center gap-2 border-t border-[var(--ds-border)] pt-3">
                     <ReportDownloadButton
                       reportKey="verification"
                       companyId={company._id}
@@ -167,7 +167,7 @@ export function AdminCompaniesView({
                     {company.verificationStatus === "verified" && (
                       <Button
                         size="sm"
-                        variant="secondary"
+                        variant="ghost"
                         disabled={busyId === company._id}
                         onClick={() => onUnverify(company)}
                       >
@@ -177,7 +177,7 @@ export function AdminCompaniesView({
                     {company.verificationStatus !== "rejected" && (
                       <Button
                         size="sm"
-                        variant="secondary"
+                        variant="ghost"
                         disabled={busyId === company._id}
                         onClick={() => {
                           setRejectingId(rejectingId === company._id ? null : company._id);
@@ -190,7 +190,7 @@ export function AdminCompaniesView({
                     {company.verificationStatus !== "suspended" && (
                       <Button
                         size="sm"
-                        variant="secondary"
+                        variant="ghost"
                         disabled={busyId === company._id}
                         onClick={() => onSuspend(company)}
                       >

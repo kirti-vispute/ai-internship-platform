@@ -523,9 +523,11 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
           {view === "overview" ? (
             <ReportDownloadButton reportKey="platform-statistics" label="Download Platform Statistics PDF" />
           ) : null}
-          <Button size="sm" variant="secondary" onClick={() => loadData(true)} disabled={loading}>
-            Refresh
-          </Button>
+          {view === "certification-review" ? null : (
+            <Button size="sm" variant="secondary" onClick={() => loadData(true)} disabled={loading}>
+              Refresh
+            </Button>
+          )}
         </div>
       </div>
 
@@ -558,13 +560,12 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <SummaryStatCard title="Total Students" value={stats.totalStudents} hint="Registered intern accounts" icon={GraduationCap} />
-                <SummaryStatCard title="Total Companies" value={stats.totalCompanies} hint={`${stats.pending} pending verification`} icon={Building2} />
-                <SummaryStatCard title="Active Internships" value={stats.activeInternships} hint="Active postings on platform" icon={ClipboardList} />
-                <SummaryStatCard title="Total Applications" value="—" hint="Available in a future release" icon={Users} />
-                <SummaryStatCard title="Interviews" value={stats.activeInterviews} hint="Ongoing interview pipeline" icon={Calendar} />
-                <SummaryStatCard title="Offers" value={stats.totalHires} hint="Selected or offered applications" icon={UserCheck} />
-                <SummaryStatCard title="Pending Verifications" value={stats.pending} hint="Companies awaiting approval" icon={Building2} />
+                <SummaryStatCard title="Total Students" value={stats.totalStudents} icon={GraduationCap} />
+                <SummaryStatCard title="Total Companies" value={stats.totalCompanies} icon={Building2} />
+                <SummaryStatCard title="Active Internships" value={stats.activeInternships} icon={ClipboardList} />
+                <SummaryStatCard title="Interviews" value={stats.activeInterviews} icon={Calendar} />
+                <SummaryStatCard title="Offers" value={stats.totalHires} icon={UserCheck} />
+                <SummaryStatCard title="Pending Verifications" value={stats.pending} icon={Building2} />
                 <SummaryStatCard title="Reports" value={stats.openReports} hint={`${reports.length} total reports`} icon={Flag} />
               </div>
 
@@ -699,7 +700,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
             <div className="space-y-3">
 
               {canUpdateUsers && selectedUserIds.size > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-primary)]/30 bg-[var(--ds-info-bg)] px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:color-mix(in_srgb,var(--ds-primary)_30%,transparent)] bg-[rgba(var(--ds-primary-rgb),0.1)] px-3 py-2.5">
                   <span className="text-sm font-semibold text-[var(--ds-primary-text)]">
                     {selectedUserIds.size} user{selectedUserIds.size > 1 ? "s" : ""} selected
                   </span>
@@ -717,7 +718,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                 </div>
               )}
 
-              <Table className="min-w-[760px]">
+              <Table className="min-w-[760px] [&_td]:!px-2.5 [&_td]:!py-2 [&_th]:!px-2.5">
                 <TableHead>
                   {canUpdateUsers && (
                     <TableCell as="th" className="w-10">
@@ -764,7 +765,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                               disabled={busyId === user._id}
                               onChange={(event) => handleAdminRoleChange(user, event.target.value as AdminRole)}
                               className="h-8 py-1 text-xs"
-                              wrapperClassName="w-44"
+                              wrapperClassName="w-36"
                             >
                               <option value="super_admin">Super Admin</option>
                               <option value="verification_admin">Verification Admin</option>
@@ -783,24 +784,24 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                       </TableCell>
                       <TableCell className="text-[var(--ds-muted)]">{formatDate(user.createdAt)}</TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="grid w-max grid-cols-2 gap-1 whitespace-nowrap [&>*]:!justify-start [&>*]:!px-2">
                           <Button size="sm" variant="ghost" onClick={() => openUserDetail(user._id)}>
                             View
                           </Button>
                           {canUpdateUsers && (
                             <>
-                              <Button size="sm" variant="secondary" disabled={busyId === user._id} onClick={() => handleUserActivation(user, user.isActive === false)}>
+                              <Button size="sm" variant="ghost" disabled={busyId === user._id} onClick={() => handleUserActivation(user, user.isActive === false)}>
                                 {user.isActive === false ? "Activate" : "Deactivate"}
                               </Button>
                               {user.role !== "admin" && (
-                                <Button size="sm" variant="secondary" disabled={busyId === user._id} onClick={() => handleUserRole(user, user.role === "company" ? "intern" : "company")}>
+                                <Button size="sm" variant="ghost" disabled={busyId === user._id} onClick={() => handleUserRole(user, user.role === "company" ? "intern" : "company")}>
                                   Toggle Role
                                 </Button>
                               )}
                             </>
                           )}
                           {canDeleteUsers && (
-                            <Button size="sm" variant="secondary" disabled={busyId === user._id} onClick={() => setConfirmAction({ type: "delete-user", user })}>
+                            <Button size="sm" variant="ghost" disabled={busyId === user._id} onClick={() => setConfirmAction({ type: "delete-user", user })}>
                               Soft Delete
                             </Button>
                           )}
@@ -983,7 +984,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
             <EmptyState title="No internships posted yet" presetKey="internships" />
           ) : (
             <div className="space-y-3">
-              <Table className="min-w-[680px]">
+              <Table className="min-w-[680px] [&_td]:!px-2.5 [&_th]:!px-2.5">
                 <TableHead>
                   <TableCell as="th">Role</TableCell>
                   <TableCell as="th">Company</TableCell>
@@ -1005,10 +1006,10 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                       </TableCell>
                       <TableCell className="text-[var(--ds-muted)]">{formatDate(internship.createdAt)}</TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-nowrap gap-1 whitespace-nowrap">
                           <Button
                             size="sm"
-                            variant="secondary"
+                            variant="ghost"
                             onClick={async () => {
                               try {
                                 await moderateAdminInternship(internship._id, { isActive: !internship.isActive });
@@ -1174,11 +1175,11 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
             />
           ) : (
             <>
-            <ul className="space-y-2">
+            <ul className="divide-y divide-[var(--ds-border)]">
               {logs.map((log) => (
                 <li
                   key={log._id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-card)] px-3 py-2.5 "
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[var(--ds-text)]">
@@ -1208,10 +1209,10 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
       {view === "analytics" && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <SummaryStatCard title="Total Students" value={stats.totalStudents} hint="Registered intern accounts" icon={GraduationCap} />
-            <SummaryStatCard title="Total Companies" value={stats.totalCompanies} hint="Company organizations onboarded" icon={Building2} />
-            <SummaryStatCard title="Total Hires" value={stats.totalHires} hint="Applications marked selected/offered" icon={UserCheck} />
-            <SummaryStatCard title="Active Interviews" value={stats.activeInterviews} hint="Ongoing interview pipeline" icon={Calendar} />
+            <SummaryStatCard title="Total Students" value={stats.totalStudents} icon={GraduationCap} />
+            <SummaryStatCard title="Total Companies" value={stats.totalCompanies} icon={Building2} />
+            <SummaryStatCard title="Total Hires" value={stats.totalHires} icon={UserCheck} />
+            <SummaryStatCard title="Active Interviews" value={stats.activeInterviews} icon={Calendar} />
           </div>
           <AdminGrowthCharts users={users} companies={companies} internships={internships} />
           <Card title="Operational Mix" subtitle="Current platform workload distribution">
@@ -1234,15 +1235,15 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
           {reports.length === 0 && logs.length === 0 ? (
             <EmptyState title={BRANDED_EMPTY_STATES.notifications.title} hint={BRANDED_EMPTY_STATES.notifications.hint} presetKey="notifications" />
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-[var(--ds-border)]">
               {reports.slice(0, 8).map((report) => (
-                <li key={`report-${report._id}`} className="rounded-xl border border-[var(--ds-border)] px-3 py-2">
+                <li key={`report-${report._id}`} className="py-2.5">
                   <p className="text-sm font-semibold text-[var(--ds-text)]">Report: {report.company?.companyName || "Unknown company"}</p>
                   <p className="text-xs text-[var(--ds-muted)]">{report.reason}</p>
                 </li>
               ))}
               {logs.slice(0, 8).map((log) => (
-                <li key={`log-${log._id}`} className="rounded-xl border border-[var(--ds-border)] px-3 py-2">
+                <li key={`log-${log._id}`} className="py-2.5">
                   <p className="text-sm font-semibold text-[var(--ds-text)]">{(log.action || "").replace(/_/g, " ")}</p>
                   <p className="text-xs text-[var(--ds-muted)]">{log.actorUser?.email || log.actorRole || "system"}</p>
                 </li>
@@ -1253,7 +1254,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
       )}
 
       {view === "certification-review" && (
-        <Card title={meta.title} subtitle={meta.subtitle}>
+        <Card>
           <AdminCertificationReview />
         </Card>
       )}

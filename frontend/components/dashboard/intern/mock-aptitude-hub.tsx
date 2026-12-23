@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Maximize2, Shield } from "lucide-react";
-import { AptitudeExamInsights } from "@/components/dashboard/intern/aptitude-exam-insights";
-import { AptitudeExamView, type ExamStateSnapshot } from "@/components/dashboard/intern/aptitude-exam-view";
+import { createPortal } from "react-dom";
+import { Loader2, Maximize2 } from "lucide-react";
+import { AptitudeExamView } from "@/components/dashboard/intern/aptitude-exam-view";
 import { AptitudeResultView } from "@/components/dashboard/intern/aptitude-result-view";
 import { AptitudeTestNav, AptitudeTestNavDropdown } from "@/components/dashboard/intern/aptitude-test-nav";
-import { AptitudeProgressCharts } from "@/components/dashboard/intern/aptitude-progress-charts";
+import { AptitudeProgressChart } from "@/components/dashboard/intern/aptitude-progress-chart";
 import { AppIcon } from "@/components/icons/app-icon";
+import { Button } from "@/components/ui/button";
 import {
   exitElementFullscreen,
   isFullscreenActive,
@@ -24,6 +25,7 @@ import {
   createExamSession,
   getAptitudeHistory,
   getAttemptCount,
+  MAX_ATTEMPTS_PER_TEST,
   loadExamSession,
   loadPendingAutoSubmit,
   saveAptitudeResult,
@@ -33,8 +35,11 @@ import {
   type PendingAutoSubmit
 } from "@/lib/aptitude-progress";
 import { loadTestSetQuestions } from "@/lib/aptitude-test-loader";
+import { APTITUDE_TEST_META } from "@/lib/data/aptitude-test-meta";
 import { recordAptitudeLearning } from "@/lib/ai-platform/learning-memory";
 import {
+  MARKS,
+  NEGATIVE_MARKS,
   submitTest,
   type AptitudeSectionKey,
   type AptitudeTestResult
@@ -44,14 +49,73 @@ import { cn } from "@/lib/utils";
 
 type View = "idle" | "entering_fullscreen" | "exam" | "result";
 
+// An embedded or locked-down browser can leave the fullscreen request pending forever.
+const FULLSCREEN_TIMEOUT_MS = 10_000;
+
+const EXAM_RULES = [
+  "Fullscreen is required. Leaving it auto-submits and uses the attempt.",
+  "Jump to any question from the palette and mark ones to revisit.",
+  "Unanswered questions score zero; wrong answers lose marks.",
+  "Section times are a pacing guide. The overall clock ends the test."
+];
+
 function IdlePanel() {
+  const questionsPerSet = APTITUDE_TEST_META[0]?.questionCount ?? 40;
+  const facts = [
+    { value: APTITUDE_TEST_META.length, label: "Practice sets" },
+    { value: questionsPerSet, label: "Questions each" },
+    { value: 4, label: "Timed sections" },
+    { value: MAX_ATTEMPTS_PER_TEST, label: "Attempts per set" }
+  ];
+  const difficulties = Object.keys(MARKS) as Array<keyof typeof MARKS>;
   return (
-    <div className="flex h-[min(680px,calc(100dvh-14rem))] min-h-[480px] items-center justify-center rounded-xl border border-dashed border-[var(--ds-border)] bg-[var(--ds-surface)] px-6">
-      <div className="max-w-sm text-center">
-        <p className="text-base font-semibold text-[var(--ds-text)]">Select a test set to begin</p>
-        <p className="mt-2 text-sm text-[var(--ds-muted)]">
-          Fullscreen is required. Exiting fullscreen auto-submits and uses your attempt.
-        </p>
+    <div className="rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)] p-6 sm:p-8">
+      <p className="text-xl font-bold tracking-tight text-[var(--ds-text)]">Pick a set and start practising</p>
+      <p className="mt-2 max-w-lg text-sm text-[var(--ds-muted)]">
+        Quantitative, Logical, Verbal and Data Interpretation in one sitting, with a full answer review and mentor
+        notes after every attempt.
+      </p>
+      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {facts.map((fact) => (
+          <div key={fact.label} className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-card)] px-3 py-3">
+            <dd className="text-2xl font-bold tabular-nums text-[var(--ds-text)]">{fact.value}</dd>
+            <dt className="mt-0.5 text-xs text-[var(--ds-muted)]">{fact.label}</dt>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-6 grid gap-6 border-t border-[var(--ds-border)] pt-6 md:grid-cols-2">
+        <div>
+          <h3 className="text-sm font-semibold text-[var(--ds-text)]">Marking</h3>
+          <table className="mt-2 w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-[var(--ds-muted)]">
+                <th className="pb-1 font-medium">Difficulty</th>
+                <th className="pb-1 font-medium">Correct</th>
+                <th className="pb-1 font-medium">Wrong</th>
+              </tr>
+            </thead>
+            <tbody className="tabular-nums text-[var(--ds-text-secondary)]">
+              {difficulties.map((difficulty) => (
+                <tr key={difficulty} className="border-t border-[var(--ds-border)]">
+                  <td className="py-1.5">{difficulty}</td>
+                  <td className="py-1.5 text-[var(--ds-success)]">+{MARKS[difficulty]}</td>
+                  <td className="py-1.5 text-[var(--ds-danger)]">−{NEGATIVE_MARKS[difficulty]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3 className="text-sm font-semibold text-[var(--ds-text)]">Before you begin</h3>
+          <ul className="mt-2 space-y-1.5 text-sm text-[var(--ds-text-secondary)]">
+            {EXAM_RULES.map((rule) => (
+              <li key={rule} className="flex gap-2">
+                <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ds-muted)]" />
+                {rule}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   );
@@ -77,8 +141,8 @@ export function MockAptitudeHub() {
   const [activeTest, setActiveTest] = useState<AptitudeTestSet | null>(null);
   const [result, setResult] = useState<AptitudeTestResult | null>(null);
   const [historyVersion, setHistoryVersion] = useState(0);
-  const [examSnapshot, setExamSnapshot] = useState<ExamStateSnapshot | null>(null);
-  const [insightsOpen, setInsightsOpen] = useState(true);
+  const [examSession, setExamSession] = useState<AptitudeExamSession | null>(null);
+  const [review, setReview] = useState<{ test: AptitudeTestSet; answers: Record<string, number | null> } | null>(null);
   const [blockMessage, setBlockMessage] = useState<string | null>(null);
   const [fullscreenActive, setFullscreenActive] = useState(false);
 
@@ -135,7 +199,8 @@ export function MockAptitudeHub() {
       examStartedRef.current = false;
       sessionRef.current = null;
       setActiveTest(null);
-      setExamSnapshot(null);
+      setExamSession(null);
+      setReview({ test, answers });
       setFullscreenActive(false);
       setResult(evaluated);
       setView("result");
@@ -259,8 +324,14 @@ export function MockAptitudeHub() {
       const element = fullscreenRef.current;
       if (!element || cancelled) return;
 
-      const granted = await requestElementFullscreen(element);
-      if (cancelled) return;
+      const granted = await Promise.race([
+        requestElementFullscreen(element),
+        new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), FULLSCREEN_TIMEOUT_MS))
+      ]);
+      if (cancelled) {
+        if (granted) void exitElementFullscreen();
+        return;
+      }
 
       if (!granted) {
         setView("idle");
@@ -290,6 +361,7 @@ export function MockAptitudeHub() {
       examStartedRef.current = true;
       intentionalFullscreenExitRef.current = false;
 
+      setExamSession(session);
       setActiveTest(test);
       setFullscreenActive(true);
       setView("exam");
@@ -340,18 +412,22 @@ export function MockAptitudeHub() {
       }
 
       if (loadExamSession()?.testActive) {
-        setBlockMessage("An exam is already in progress. Resume it or wait for auto-submit before starting a new attempt.");
+        setBlockMessage("An exam is already in progress. Finish it before starting a new attempt.");
         return;
       }
 
       setBlockMessage(null);
       setResult(null);
-      setExamSnapshot(null);
+      setReview(null);
       setSelectedTestSet(testId);
       setView("entering_fullscreen");
     },
     []
   );
+
+  const handleSessionPersist = useCallback((session: AptitudeExamSession) => {
+    sessionRef.current = session;
+  }, []);
 
   const handleSubmit = (
     answers: Record<string, number | null>,
@@ -378,17 +454,9 @@ export function MockAptitudeHub() {
   return (
     <>
       {showDashboard ? (
-        <div className="space-y-6">
-          <div className="flex items-start gap-2 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] px-3 py-2 text-xs text-[var(--ds-text-secondary)]">
-            <AppIcon icon={Shield} size="xs" className="mt-0.5 shrink-0" />
-            <span>
-              Fullscreen locked exam: you must enter fullscreen to start. Pressing Esc or leaving fullscreen
-              auto-submits and consumes your attempt.
-            </span>
-          </div>
-
+        <div className="ds-test-ui space-y-6">
           {blockMessage ? (
-            <p role="alert" className="rounded-lg border border-[var(--ds-warning)]/40 bg-[var(--ds-warning-bg)] px-3 py-2 text-sm text-[var(--ds-warning)]">
+            <p role="alert" className="rounded-lg border border-[color:color-mix(in_srgb,var(--ds-warning)_40%,transparent)] bg-[var(--ds-warning-bg)] px-3 py-2 text-sm text-[var(--ds-warning)]">
               {blockMessage}
             </p>
           ) : null}
@@ -397,8 +465,8 @@ export function MockAptitudeHub() {
 
           <div
             className={cn(
-              "grid min-h-[520px] grid-cols-1 gap-4",
-              "lg:grid-cols-[220px_minmax(0,1fr)_180px] lg:gap-5"
+              "grid grid-cols-1 gap-4",
+              "lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6"
             )}
           >
             <aside className="hidden lg:block">
@@ -411,9 +479,11 @@ export function MockAptitudeHub() {
               {view === "result" && result ? (
                 <AptitudeResultView
                   result={result}
+                  review={review}
                   onBack={() => {
                     setView("idle");
                     setResult(null);
+                    setReview(null);
                     setSelectedTestSet(null);
                   }}
                   onRetake={() => {
@@ -429,75 +499,57 @@ export function MockAptitudeHub() {
               )}
             </main>
 
-            <aside className="hidden rounded-xl border border-dashed border-[var(--ds-border)] px-3 py-6 text-center text-xs text-[var(--ds-muted)] lg:block">
-              Insights appear during an active test
-            </aside>
           </div>
 
-          {view === "idle" && progressData.length > 0 ? (
-            <div>
-              <h4 className="mb-3 text-sm font-semibold text-[var(--ds-text)]">Your Progress</h4>
-              <AptitudeProgressCharts data={progressData} />
-            </div>
-          ) : null}
+          {view === "idle" && progressData.length > 0 ? <AptitudeProgressChart data={progressData} /> : null}
         </div>
       ) : null}
 
-      {(view === "entering_fullscreen" || view === "exam") && (
-        <div
-          ref={fullscreenRef}
-          className="fixed inset-0 z-[200] flex flex-col bg-[var(--ds-bg)]"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Fullscreen aptitude exam"
-        >
-          {view === "entering_fullscreen" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-              <AppIcon icon={Maximize2} size="lg" className="text-[var(--ds-primary-text)]" />
-              <p className="text-lg font-semibold text-[var(--ds-text)]">Entering fullscreen exam mode</p>
-              <p className="max-w-md text-sm text-[var(--ds-muted)]">
-                Allow fullscreen in your browser to begin. Questions load only after fullscreen is active.
-              </p>
-              <AppIcon icon={Loader2} size="md" className="animate-spin text-[var(--ds-muted)]" />
-            </div>
-          ) : activeTest ? (
-            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      {(view === "entering_fullscreen" || view === "exam") &&
+        createPortal(
+          <div
+            ref={fullscreenRef}
+            className="ds-test-ui fixed inset-0 z-[200] flex flex-col bg-[var(--ds-bg)]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Fullscreen aptitude exam"
+          >
+            {view === "entering_fullscreen" ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+                <AppIcon icon={Maximize2} size="lg" className="text-[var(--ds-primary-text)]" />
+                <p className="text-lg font-semibold text-[var(--ds-text)]">Entering fullscreen exam mode</p>
+                <p className="max-w-md text-sm text-[var(--ds-muted)]">
+                  Allow fullscreen in your browser to begin. Questions load only after fullscreen is active.
+                </p>
+                <AppIcon icon={Loader2} size="md" className="animate-spin text-[var(--ds-muted)]" />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setView("idle");
+                    setSelectedTestSet(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            ) : activeTest && examSession ? (
               <div className="min-h-0 flex-1">
                 <AptitudeExamView
-                  key={`exam-${activeTest.id}-${sessionRef.current?.startTime ?? "new"}`}
+                  key={`exam-${activeTest.id}-${examSession.startTime}`}
                   test={activeTest}
-                  initialSession={loadExamSession()}
+                  initialSession={examSession}
                   fullscreenMode
                   examEnabled={fullscreenActive}
                   onSubmit={handleSubmit}
-                  onStateChange={setExamSnapshot}
-                  onSessionPersist={(session) => {
-                    sessionRef.current = session;
-                  }}
+                  onSessionPersist={handleSessionPersist}
                 />
               </div>
-              <aside className="shrink-0 border-t border-[var(--ds-border)] p-3 lg:w-52 lg:border-l lg:border-t-0">
-                <AptitudeExamInsights
-                  test={activeTest}
-                  answers={examSnapshot?.answers ?? {}}
-                  sectionSpent={
-                    examSnapshot?.sectionSpent ?? {
-                      quantitative: 0,
-                      logical: 0,
-                      verbal: 0,
-                      dataInterpretation: 0
-                    }
-                  }
-                  currentSection={examSnapshot?.currentSection ?? "quantitative"}
-                  remainingSeconds={examSnapshot?.remainingSeconds ?? activeTest.durationMinutes * 60}
-                  collapsed={!insightsOpen}
-                  onToggle={() => setInsightsOpen((v) => !v)}
-                />
-              </aside>
-            </div>
-          ) : null}
-        </div>
-      )}
+            ) : null}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

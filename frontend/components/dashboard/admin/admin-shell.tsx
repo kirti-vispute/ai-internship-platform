@@ -15,18 +15,17 @@ import {
   ShieldCheck,
   Users
 } from "lucide-react";
-import { AnimatedBackground } from "@/components/dashboard/shared/AnimatedBackground";
 import { PortalBrandHeader } from "@/components/brand/portal-brand-header";
 import { DashboardShellHeader } from "@/components/dashboard/shared/dashboard-shell-header";
 import { DashboardSidebarNav } from "@/components/dashboard/shared/dashboard-sidebar-nav";
 import { SidebarCollapseToggle } from "@/components/dashboard/shared/sidebar-collapse-toggle";
-import { ROLE_WELCOME_LABEL, ROLE_WELCOME_TAGLINE } from "@/lib/auth-routes";
 import { AppIcon } from "@/components/icons/app-icon";
 import { ADMIN_PERMISSIONS, hasAdminPermission } from "@/constants/admin-permissions";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { useIsDesktopViewport, useSidebarCollapsed } from "@/lib/use-sidebar-collapsed";
 import { cn } from "@/lib/utils";
 import type { AdminRole } from "@/lib/session";
+import type { LucideIcon } from "lucide-react";
 
 type SidebarItem = {
   label: string;
@@ -38,6 +37,8 @@ type SidebarItem = {
 type SidebarSection = {
   title: string;
   items: SidebarItem[];
+  collapsible?: boolean;
+  collapsibleIcon?: LucideIcon;
 };
 
 type AdminShellProps = {
@@ -58,6 +59,8 @@ function buildSections(permissions: string[]): SidebarSection[] {
     },
     {
       title: "Management",
+      collapsible: true,
+      collapsibleIcon: Users,
       items: [
         ...(can(ADMIN_PERMISSIONS.USER_VIEW)
           ? [{ label: "Users", href: "/dashboard/admin/users", icon: <AppIcon icon={Users} />, permission: ADMIN_PERMISSIONS.USER_VIEW }]
@@ -86,6 +89,8 @@ function buildSections(permissions: string[]): SidebarSection[] {
     },
     {
       title: "Moderation",
+      collapsible: true,
+      collapsibleIcon: Flag,
       items: [
         ...(can(ADMIN_PERMISSIONS.REPORT_REVIEW)
           ? [{ label: "Reported Companies", href: "/dashboard/admin/reports", icon: <AppIcon icon={Flag} />, permission: ADMIN_PERMISSIONS.REPORT_REVIEW }]
@@ -96,7 +101,9 @@ function buildSections(permissions: string[]): SidebarSection[] {
       ]
     },
     {
-      title: "Secondary",
+      title: "More",
+      collapsible: true,
+      collapsibleIcon: Settings,
       items: [
         { label: "Platform Statistics", href: "/dashboard/admin/analytics", icon: <AppIcon icon={BarChart3} /> },
         { label: "Notifications", href: "/dashboard/admin/notifications", icon: <AppIcon icon={Bell} /> },
@@ -158,10 +165,11 @@ export function AdminShell({ welcomeName, adminRole, permissions = [], onLogout,
           )}
         >
           <div className="shrink-0">
-            <PortalBrandHeader portalLabel="Admin Portal" collapsed={railCollapsed} />
-            <div className={cn("mb-4 hidden lg:flex", collapsed ? "justify-center" : "justify-start")}>
-              <SidebarCollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} />
-            </div>
+            <PortalBrandHeader
+              portalLabel="Admin Portal"
+              collapsed={railCollapsed}
+              action={<SidebarCollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} />}
+            />
           </div>
 
           <DashboardSidebarNav
@@ -175,10 +183,7 @@ export function AdminShell({ welcomeName, adminRole, permissions = [], onLogout,
         {mobileOpen && <button aria-label="Close menu" className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={() => setMobileOpen(false)} />}
 
         <div className="relative min-w-0 flex-1 overflow-hidden">
-          <AnimatedBackground className="opacity-75" />
           <DashboardShellHeader
-            welcomeLabel={ROLE_WELCOME_LABEL.admin}
-            welcomeTagline={ROLE_WELCOME_TAGLINE.admin}
             welcomeName={welcomeName || "Administrator"}
             meta={roleLabel}
             mobileMenuOpen={mobileOpen}
@@ -186,7 +191,7 @@ export function AdminShell({ welcomeName, adminRole, permissions = [], onLogout,
             onLogout={onLogout}
           />
 
-          <main id="main-content" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-[1240px] p-4 lg:p-5 focus:outline-none">{children}</main>
+          <main id="main-content" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-[1240px] p-4 lg:p-8 focus:outline-none">{children}</main>
         </div>
       </div>
     </div>
