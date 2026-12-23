@@ -4,20 +4,7 @@ const mongoose = require("mongoose");
 // into this collection -- the job feed merges this cache with a live query
 // against the existing Internship collection at request time, so internal
 // listings never go stale and never get duplicated into a second store.
-const EXTERNAL_SOURCES = [
-  "remotive",
-  "adzuna",
-  "arbeitnow",
-  "themuse",
-  "remoteok",
-  "greenhouse",
-  "lever",
-  "jooble",
-  "naukri",
-  "linkedin",
-  "indeed",
-  "wellfound"
-];
+const EXTERNAL_SOURCES = ["linkedin", "indeed", "naukri", "unstop", "hiredoor", "greenhouse", "lever"];
 
 const externalJobListingSchema = new mongoose.Schema(
   {

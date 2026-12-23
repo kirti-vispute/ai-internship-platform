@@ -141,7 +141,7 @@ function matchesFilters(job, filters = {}) {
   }
   if (filters.source && filters.source !== "all") {
     // "internal" means CareerSetu's own listings; any other value must match
-    // the job's own source exactly (e.g. "remotive" must exclude "adzuna"),
+    // the job's own source exactly (e.g. "linkedin" must exclude "naukri"),
     // not just "is/isn't internal" -- that looser check previously let every
     // external job through regardless of which specific provider was asked for.
     if (filters.source === "internal") {
@@ -185,7 +185,7 @@ async function getUnifiedJobFeed({ internProfile, preference, filters = {}, page
 
   const [internships, externalListings] = await Promise.all([
     Internship.find(internshipQuery).populate("company", "companyName").limit(500).lean(),
-    ExternalJobListing.find({ isActive: true }).sort({ fetchedAt: -1 }).limit(500).lean()
+    ExternalJobListing.find({ isActive: true, source: { $in: ExternalJobListing.EXTERNAL_SOURCES } }).sort({ fetchedAt: -1 }).limit(500).lean()
   ]);
 
   let jobs = [

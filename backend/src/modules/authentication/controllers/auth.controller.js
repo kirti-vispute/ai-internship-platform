@@ -306,7 +306,7 @@ exports.getMe = asyncHandler(async (req, res) => {
   sendSuccess(res, { data: { user: req.user } });
 });
 
-const VALID_THEME_IDS = ["ocean", "olive", "crimson", "golden", "sunset", "royal", "rose", "modern", "midnight", "earth"];
+const VALID_THEME_IDS = ["navy", "burgundy", "ocean", "olive", "crimson", "golden", "sunset", "royal", "rose", "modern", "midnight", "earth"];
 const VALID_APPEARANCE_MODES = ["light", "dark"];
 
 exports.updateThemePreference = asyncHandler(async (req, res) => {

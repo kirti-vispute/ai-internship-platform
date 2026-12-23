@@ -24,6 +24,8 @@ const { computeSkillMatch } = require("../../../shared/utils/compute-skill-match
 const SENIOR_KEYWORDS = /\b(senior|lead|staff|principal|architect|\d\+?\s*-?\s*\d*\+?\s*years?)\b/i;
 const ENTRY_KEYWORDS = /\b(intern(ship)?|entry[\s-]?level|fresher|graduate|junior|trainee)\b/i;
 const INTERNSHIP_KEYWORDS = /\b(intern(ship)?)\b/i;
+// Title only: descriptions mention "our senior engineers" or "10 years in business" on junior roles too.
+const SENIOR_TITLE = /\b(senior|sr\.?|lead(?![\s-]+gen)|staff|principal|architect|director|head of)\b/i;
 
 // ---------------------------------------------------------------------
 // Role relevance (fixes: a job in a completely unrelated profession, with
@@ -278,6 +280,12 @@ function looksSeniorListing(job) {
   return SENIOR_KEYWORDS.test(text) && !ENTRY_KEYWORDS.test(text);
 }
 
+function isAboveCandidateLevel(preference, job) {
+  if (["1-3 years", "3+ years"].includes(preference?.experienceLevel)) return false;
+  const title = job?.title || "";
+  return SENIOR_TITLE.test(title) && !ENTRY_KEYWORDS.test(title);
+}
+
 /**
  * Classifies a job into one category bucket for the dashboard's
  * fresher/internship/full-time filter (spec requirement 4). Prefers a
@@ -455,7 +463,12 @@ function buildJobFitScore({ internProfile, preference, job }) {
     fitScore = Math.min(fitScore, 45);
   }
 
+  // A senior title is a mismatch for an early-career candidate however well the skills line up.
+  const aboveLevel = isAboveCandidateLevel(preference, job);
+  if (aboveLevel) fitScore = Math.min(fitScore, 30);
+
   const eligibilityConcerns = [
+    ...(aboveLevel ? ["The title is a senior role, above the experience level you're looking for."] : []),
     ...eligResult.concerns,
     ...expResult.concerns,
     ...prefResult.concerns,

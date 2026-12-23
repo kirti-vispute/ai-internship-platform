@@ -367,3 +367,26 @@ describe("buildJobFitScore role-relevance integration (score calibration)", () =
     expect(result.eligibilityConcerns.some((c) => c.includes("French") && c.toLowerCase().includes("unknown"))).toBe(true);
   });
 });
+
+describe("buildJobFitScore seniority", () => {
+  const internProfile = { skills: ["react"], education: ["B.Tech"] };
+  const score = (title, experienceLevel = "intern", description = "") =>
+    buildJobFitScore({
+      internProfile,
+      preference: { desiredRoles: ["Machine Learning Engineer"], experienceLevel },
+      job: { title, description, skillsRequired: ["react"] }
+    });
+
+  test("a senior title is capped for an early-career candidate, however good the skill match", () => {
+    for (const title of ["Senior Machine Learning Engineer", "Sr. Machine Learning Engineer", "Lead ML Engineer"]) {
+      expect(score(title).fitScore).toBeLessThanOrEqual(30);
+    }
+    expect(score("Senior Machine Learning Engineer").eligibilityConcerns[0]).toMatch(/senior role/);
+  });
+
+  test("experienced candidates, entry-level titles and senior wording in descriptions are not capped", () => {
+    expect(score("Senior Machine Learning Engineer", "3+ years").fitScore).toBeGreaterThan(30);
+    expect(score("Machine Learning Engineer Intern").fitScore).toBeGreaterThan(30);
+    expect(score("Machine Learning Engineer", "intern", "Mentored by senior staff.").fitScore).toBeGreaterThan(30);
+  });
+});

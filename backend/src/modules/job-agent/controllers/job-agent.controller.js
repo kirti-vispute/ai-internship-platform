@@ -7,19 +7,14 @@ const { sendSuccess, sendPaginated } = require("../../../shared/utils/api-respon
 const { resolvePagination } = require("../../../shared/utils/pagination");
 const { getUnifiedJobFeed } = require("../services/job-feed.service");
 const { generateApplicationMaterials } = require("../services/application-assistant.service");
+const { buildShortlistBrief, analyzeJob } = require("../services/job-insight.service");
 const { getInternSkills } = require("../services/job-matching.service");
 const { computeSkillMatch } = require("../../../shared/utils/compute-skill-match");
 const { JOB_AGENT_STATUS } = require("../models/JobAgentApplication");
 const { WORK_MODES, EXPERIENCE_LEVELS } = require("../models/JobAgentPreference");
 const JobProviderHealth = require("../models/JobProviderHealth");
 const { sanitizeHttpUrl } = require("../../../shared/utils/url-validator");
-
-// Providers with no legitimate self-serve public API today (see each
-// provider file's own doc comment for the investigation). Surfaced here so
-// the dashboard can report them honestly as "requires partnership", not
-// just silently omit them -- matches PLATFORM_CONFIG.jobAgent.providers'
-// own naukri/linkedin/indeed/wellfound entries.
-const NO_PUBLIC_API_SOURCES = ["naukri", "linkedin", "indeed", "wellfound"];
+const { EXTERNAL_SOURCES } = require("../models/ExternalJobListing");
 
 const NOTIFICATION_FREQUENCIES = ["realtime", "daily", "weekly"];
 
@@ -195,25 +190,40 @@ const getFeed = asyncHandler(async (req, res) => {
   return sendPaginated(res, { items: jobs, itemsKey: "jobs", page, limit, total });
 });
 
-/**
- * Source attribution + provider health for the dashboard's "source filters
- * / provider health / last-successful-sync" panel (spec requirement 4/5).
- * Merges the live JobProviderHealth collection (updated by every discovery
- * sweep) with the static list of sources that have no legitimate public
- * API today, so the dashboard can render an honest status for every named
- * source instead of only the ones that happen to have a health record yet.
- */
+// Last sync per supported source. Health rows left by sources that have since
+// been removed are not shown.
 const getProviderHealth = asyncHandler(async (req, res) => {
-  const records = await JobProviderHealth.find({}).lean();
-  const bySource = new Map(records.map((r) => [r.source, r]));
+  const providers = await JobProviderHealth.find({ source: { $in: EXTERNAL_SOURCES } }).lean();
+  return sendSuccess(res, { data: { providers } });
+});
 
-  for (const source of NO_PUBLIC_API_SOURCES) {
-    if (!bySource.has(source)) {
-      bySource.set(source, { source, status: "no_legitimate_api", reason: "no_legitimate_public_api", jobsFetched: 0, lastRunAt: null, lastSuccessAt: null });
-    }
+async function loadFeedContext(userId) {
+  const internProfile = await requireInternProfile(userId);
+  const preference = await JobAgentPreference.findOne({ user: userId }).lean();
+  return { internProfile, preference };
+}
+
+const getShortlistBrief = asyncHandler(async (req, res) => {
+  const { internProfile, preference } = await loadFeedContext(req.user._id);
+  const { jobs } = await getUnifiedJobFeed({ internProfile, preference, page: 1, limit: 8 });
+  const brief = await buildShortlistBrief({ internProfile, preference, jobs, userId: req.user._id });
+  return sendSuccess(res, { data: { brief } });
+});
+
+const getJobAnalysis = asyncHandler(async (req, res) => {
+  const { jobSource, jobRef } = req.body || {};
+  if (typeof jobSource !== "string" || !jobSource.trim() || typeof jobRef !== "string" || !jobRef.trim()) {
+    throw new AppError("jobSource and jobRef are required and must be strings.", 400, null, { code: "MISSING_JOB_REF" });
   }
-
-  return sendSuccess(res, { data: { providers: Array.from(bySource.values()) } });
+  const { internProfile, preference } = await loadFeedContext(req.user._id);
+  // The job is re-read from the server's own feed; nothing the browser says about it is trusted.
+  const { jobs } = await getUnifiedJobFeed({ internProfile, preference, filters: { source: jobSource }, page: 1, limit: 1000 });
+  const job = jobs.find((item) => item.sourceId === jobRef);
+  if (!job) {
+    throw new AppError("This job is no longer listed.", 404, null, { code: "JOB_NOT_FOUND" });
+  }
+  const analysis = await analyzeJob({ internProfile, preference, job, userId: req.user._id });
+  return sendSuccess(res, { data: { analysis } });
 });
 
 const listApplications = asyncHandler(async (req, res) => {
@@ -371,6 +381,8 @@ module.exports = {
   getStatus,
   getFeed,
   getProviderHealth,
+  getShortlistBrief,
+  getJobAnalysis,
   listApplications,
   trackJob,
   updateApplication,
