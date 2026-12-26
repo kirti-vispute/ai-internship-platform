@@ -3,10 +3,13 @@ import {
   blendshapeGaze,
   buildCalibration,
   classifyFrame,
+  createPhoneLatch,
   gazePoint,
   GazeSession,
   headAngles,
   medianFeatures,
+  warningFor,
+  weakCalibration,
   type Calibration,
   type Features,
   type GazeFrame
@@ -90,6 +93,29 @@ describe("calibration and classification", () => {
     expect(gazePoint({ ...CENTER, gh: 0.3 }, cal).x).toBeCloseTo(1);
     expect(gazePoint({ ...CENTER, gv: -0.2 }, cal).y).toBeCloseTo(-1);
     expect(gazePoint(CENTER, cal)).toEqual({ x: 0, y: 0 });
+  });
+
+  test("a head turned away from the screen is fine while the eyes stay on it", () => {
+    // yaw is positive to the candidate's left, gh positive to their right: these cancel.
+    expect(classifyFrame(frame(0, { yaw: 18, gh: 0.5 }), cal)).toEqual({ state: "on" });
+    expect(classifyFrame(frame(0, { yaw: -18, gh: -0.5 }), cal)).toEqual({ state: "on" });
+    expect(classifyFrame(frame(0, { pitch: 15, gv: -0.45 }), cal)).toEqual({ state: "on" });
+  });
+
+  test("small head and eye movements that add up to below the screen count as down", () => {
+    expect(classifyFrame(frame(0, { pitch: 8 }), cal)).toEqual({ state: "on" });
+    expect(classifyFrame(frame(0, { gv: 0.3 }), cal)).toEqual({ state: "on" });
+    expect(classifyFrame(frame(0, { pitch: 8, gv: 0.3 }), cal)).toEqual({ state: "away", cause: "down" });
+  });
+
+  test("a head turned very far is away whatever the eyes report", () => {
+    expect(classifyFrame(frame(0, { yaw: 40, gh: 1 }), cal)).toEqual({ state: "away", cause: "head" });
+  });
+
+  test("calibration is weak when the eyes did not follow the dots", () => {
+    const dots = (gh: number) => ({ center: CENTER, up: CENTER, down: CENTER, left: { ...CENTER, gh: -gh }, right: { ...CENTER, gh } });
+    expect(weakCalibration(dots(0.02))).toBe(true);
+    expect(weakCalibration(dots(0.3))).toBe(false);
   });
 });
 
@@ -213,5 +239,77 @@ describe("GazeSession", () => {
     const report = session.finish(feed(session, 0, 1));
     expect(report.eyeContactPct).toBeNull();
     expect(report.riskScore).toBe(0);
+  });
+});
+
+describe("phones, tab switches and looking down", () => {
+  test("looking down is told apart from other look-aways, even with lowered lids when the head nods", () => {
+    expect(classifyFrame(frame(0, { gv: 0.7 }), cal)).toEqual({ state: "away", cause: "down" });
+    expect(classifyFrame(frame(0, { pitch: 25, blink: 0.9 }), cal)).toEqual({ state: "away", cause: "down" });
+  });
+});
+
+describe("repeated quick glances", () => {
+  /** `count` looks away of 0.8 s each, `everySeconds` apart. */
+  function peek(session: GazeSession, count: number, patch: Partial<GazeFrame>, everySeconds = 3, typing = false) {
+    let t = feed(session, 0, 3);
+    for (let i = 0; i < count; i += 1) {
+      if (typing) session.typed(t);
+      t = feed(session, t, 0.8, patch);
+      t = feed(session, t, everySeconds);
+    }
+    return session.finish(t);
+  }
+
+  test("the fourth quick look the same way is one event", () => {
+    expect(peek(new GazeSession(cal, 0), 3, { gv: 0.7 }).violations).toBe(0);
+    const report = peek(new GazeSession(cal, 0), 4, { gv: 0.7 });
+    expect(report).toMatchObject({ violations: 1, awayEvents: 1 });
+    expect(report.latest?.cause).toBe("glances");
+    expect(report.flags).toContain("repeated_glances");
+    expect(report.eyeContactPct).toBeLessThan(90);
+  });
+
+  test("looking up to think, glances far apart and looks at the keys while typing do not add up", () => {
+    expect(peek(new GazeSession(cal, 0), 6, { gv: -0.7 }).violations).toBe(0);
+    expect(peek(new GazeSession(cal, 0), 4, { gv: 0.7 }, 12).violations).toBe(0);
+    expect(peek(new GazeSession(cal, 0), 4, { gv: 0.7 }, 1, true).violations).toBe(0);
+  });
+});
+
+describe("phones and tab switches", () => {
+  test("a phone outranks a hidden face and counts after a second", () => {
+    expect(classifyFrame(frame(0, { faces: 0, phone: true }), cal)).toEqual({ state: "phone" });
+    const session = new GazeSession(cal, 0);
+    let t = feed(session, 0, 5);
+    t = feed(session, t, 1, { phone: true });
+    t = feed(session, t, 5);
+    const report = session.finish(t);
+    expect(report).toMatchObject({ phoneEvents: 1, violations: 1, riskLevel: "Medium" });
+    expect(report.latest?.state).toBe("phone");
+    expect(report.flags).toContain("phone_detected");
+  });
+
+  test("leaving the tab is counted although no frames arrive", () => {
+    const session = new GazeSession(cal, 0);
+    let t = feed(session, 0, 5);
+    session.leftTab(t, t + 4000);
+    t = feed(session, t + 4000, 5);
+    const report = session.finish(t);
+    expect(report.tabSwitches).toBe(1);
+    expect(report.flags).toContain("left_tab");
+    expect(report.eyeContactPct).toBeLessThan(80);
+  });
+
+  test("the phone latch ignores a single bad detection", () => {
+    const latch = createPhoneLatch();
+    const seen = [true, false, true, true, false, true, false, false].map(latch);
+    expect(seen).toEqual([false, false, false, true, true, true, true, false]);
+  });
+
+  test("warnings name the problem, and from the third say they are noted", () => {
+    expect(warningFor({ state: "away", cause: "down" }, 1)).toContain("looking down");
+    expect(warningFor({ state: "phone" }, 1)).toContain("phone");
+    expect(warningFor({ state: "away", cause: "eyes" }, 3)).toContain("report");
   });
 });

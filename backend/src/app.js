@@ -12,7 +12,7 @@ const mongoSanitize = require("express-mongo-sanitize");
 const { mountModularApi, getModuleManifest } = require("./registry");
 const { bootstrapPlatformServices } = require("./shared/infrastructure/bootstrap");
 const { getCacheBackendLabel } = require("./shared/infrastructure/cache/redis.client");
-const { initCache, cacheHealthRoute } = require("./shared/infrastructure/cache");
+const { initCache, cacheHealthRoute, invalidateOnWrite } = require("./shared/infrastructure/cache");
 const { isPostgresEnabled } = require("./shared/infrastructure/db/postgres.client");
 const { isCloudinaryEnabled } = require("./shared/infrastructure/storage/storage.adapter");
 const { PLATFORM_CONFIG } = require("./shared/config/platform.config");
@@ -92,6 +92,8 @@ app.use(
       return callback(new Error("CORS origin denied"));
     },
     credentials: true,
+    // Let the browser reuse preflights; its default of 5 s repeats an OPTIONS round trip on almost every call.
+    maxAge: 600,
     // Frontend and API are always different origins (different ports even
     // in local dev) -- without this, the browser's fetch() strips
     // X-Report-Number from every cross-origin response before JS ever sees
@@ -129,10 +131,14 @@ app.use(
     // from one IP and legitimately exceeds the per-user production ceiling.
     // Production keeps the 400 default unless the env var is set.
     max: Number(process.env.API_RATE_LIMIT || 400),
+    // Speech sends one request per sentence and has its own limiter.
+    skip: (req) => req.path.startsWith("/speech/"),
     standardHeaders: true,
     legacyHeaders: false
   })
 );
+
+app.use("/api", invalidateOnWrite);
 
 let platformStatus = {
   bootstrapped: false,

@@ -67,10 +67,10 @@ export function PublicInternshipsBrowse() {
   }, [deferredQuery, internships, filterMode, filterLocation]);
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--ds-bg)] text-[var(--ds-text)] focus:outline-none">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-[var(--ds-bg)] text-[var(--ds-text)] focus:outline-none">
       <Navbar />
 
-      <div className="container-shell py-12 sm:py-16">
+      <div className="container-shell flex-1 py-12 sm:py-16">
         <div className="max-w-2xl">
           <h1 className="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">Browse internships &amp; jobs</h1>
           <p className="mt-3 text-sm text-[var(--ds-muted)]">
@@ -108,7 +108,10 @@ export function PublicInternshipsBrowse() {
           {loading && <SkeletonList rows={5} />}
           {!loading && error && (
             <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">
-              {error}
+              <p>{error}</p>
+              <button type="button" onClick={() => window.location.reload()} className="mt-2 font-semibold underline underline-offset-4">
+                Try again
+              </button>
             </div>
           )}
 
@@ -121,9 +124,9 @@ export function PublicInternshipsBrowse() {
           )}
 
           {!loading && !error && filtered.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((item) => (
-                <Link key={item._id} href={`/internships/${item._id}`} className={card}>
+                <Link key={item._id} href={`/internships/${item._id}`} className={`${card} lift`}>
                   <p className="text-base font-semibold">{item.role}</p>
                   <p className="mt-1 text-sm text-[var(--ds-muted)]">{item.company?.companyName || "Company"}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ds-muted)]">

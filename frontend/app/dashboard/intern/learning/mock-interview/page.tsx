@@ -9,7 +9,7 @@ export default function MockInterviewPage() {
       <DashboardPageHeader
         eyebrow="Learning"
         title="Mock Interview"
-        subtitle="Role-based HR, behavioral and technical interviews with on-device eye-movement proctoring."
+        subtitle="Role-based HR, behavioral and technical interviews with on-device eye and phone proctoring."
       />
       <MockInterviewSimulation />
     </div>

@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Public_Sans } from "next/font/google";
 import { MotionConfig } from "framer-motion";
-import { CursorMount } from "@/components/cursor-mount";
 import { ToastProvider } from "@/components/ui/toast";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeInitScript } from "@/components/theme/theme-init-script";
@@ -144,7 +143,6 @@ export default async function RootLayout({
           {/* Makes every framer-motion animation in the app respect OS-level
               prefers-reduced-motion automatically, without per-component checks. */}
           <MotionConfig reducedMotion="user">
-            <CursorMount />
             <ToastProvider>{children}</ToastProvider>
             <ServiceWorkerManager />
             <InstallPrompt />

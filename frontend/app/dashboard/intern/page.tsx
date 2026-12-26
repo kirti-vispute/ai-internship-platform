@@ -31,13 +31,11 @@ import {
 } from "@/lib/intern-portal";
 import { mapApiInterviewsToRecords, type ScheduledInterviewRecord } from "@/lib/interview-workflow";
 import { buildWeaknessOptions, analyzeInternshipWeaknesses } from "@/lib/intern-weakness-analysis";
-import { DashboardHero, getPlacementReadiness } from "@/components/dashboard/intern/dashboard-overview-cards";
+import { getPlacementReadiness, ReadinessBadge } from "@/components/dashboard/intern/dashboard-overview-cards";
 import { QuickActions } from "@/components/dashboard/intern/dashboard-overview-extras";
 import { DashboardTabs, type DashboardTabItem } from "@/components/dashboard/shared/dashboard-tabs";
-import {
-  CareerReadinessSection,
-  TodaysFocusSection
-} from "@/components/dashboard/intern/career-coach-dashboard";
+import { getReadinessTier, READINESS_TIERS, TodaysFocusSection } from "@/components/dashboard/intern/career-coach-dashboard";
+import { DashboardStage } from "@/components/dashboard/shared/dashboard-stage";
 
 // Non-default-tab content: never needed on first paint (Overview tab shows first),
 // only loaded once the user actually switches to the tab that renders it.
@@ -71,10 +69,6 @@ const DashboardCharts = dynamic(
 );
 const RecommendationsCard = dynamic(
   () => import("@/components/dashboard/intern/dashboard-overview-extras").then((m) => m.RecommendationsCard),
-  { ssr: false, loading: () => <SkeletonCard /> }
-);
-const StatisticsCards = dynamic(
-  () => import("@/components/dashboard/intern/dashboard-overview-extras").then((m) => m.StatisticsCards),
   { ssr: false, loading: () => <SkeletonCard /> }
 );
 const WeeklyAiInsights = dynamic(
@@ -196,6 +190,18 @@ export default function InternDashboardOverviewPage() {
 
   const recentApplications = applications.slice(0, 5);
 
+  const analysis = profile?.resume?.analysis;
+  const tier = getReadinessTier(readiness.score);
+  const careerTarget = analysis?.skillIntelligence?.targetRole;
+  const resumeScore = Math.round(analysis?.overallScore ?? profile?.resume?.score ?? 0);
+  const atsScore = Math.round(analysis?.categoryScores?.ats ?? analysis?.compositeScores?.ats ?? 0);
+  const roleMatch = Math.round(
+    analysis?.skillIntelligence?.careerMatch?.matchPercent ?? analysis?.skillIntelligence?.overview?.matchPercent ?? 0
+  );
+  const offers = applications.filter((app) =>
+    ["offered", "selected", "hired"].includes(String(app.status || "").toLowerCase())
+  ).length;
+
   const tabs = useMemo(() => {
     const items: DashboardTabItem[] = [
       {
@@ -206,8 +212,12 @@ export default function InternDashboardOverviewPage() {
           <>
             <QuickActions />
 
-            <div className="dashboard-split">
-              <CareerReadinessSection readiness={readiness} analysis={profile?.resume?.analysis} profile={profile} />
+              <TodaysFocusSection
+                profile={profile}
+                analysis={profile?.resume?.analysis}
+                topWeakness={topWeakness}
+                missingSkills={missingSkills}
+              />
 
               <SectionPanel title="Recent Notifications">
                 {notifications.length === 0 ? (
@@ -231,14 +241,6 @@ export default function InternDashboardOverviewPage() {
                   </>
                 )}
               </SectionPanel>
-            </div>
-
-            <TodaysFocusSection
-              profile={profile}
-              analysis={profile?.resume?.analysis}
-              topWeakness={topWeakness}
-              missingSkills={missingSkills}
-            />
           </>
         )
       },
@@ -325,15 +327,6 @@ export default function InternDashboardOverviewPage() {
               <PlacementReadinessCard readiness={readiness} analysis={profile?.resume?.analysis} />
             </section>
 
-            <StatisticsCards
-              profile={profile}
-              analysis={profile?.resume?.analysis}
-              profileCompletion={profileCompletion}
-              applications={applications}
-              interviewCount={interviewCount}
-              savedCount={savedInternships.length}
-            />
-
             <DashboardCharts applications={applications} analysis={profile?.resume?.analysis} />
             <WeaknessAnalysisPanel
               profile={profile}
@@ -350,10 +343,7 @@ export default function InternDashboardOverviewPage() {
   }, [
     profile,
     readiness,
-    profileCompletion,
     applications,
-    interviewCount,
-    savedInternships,
     interviewRecords,
     weaknessOptions,
     recommendationsLoading,
@@ -366,35 +356,70 @@ export default function InternDashboardOverviewPage() {
     missingSkills
   ]);
 
+  const loadingFirst = shouldBlockPageContent(profile, applications) && loading;
+
   return (
-    <div className="dashboard-stack">
-          <DashboardPageHeader
-            eyebrow="Intern Portal"
-            title="Dashboard Overview"
-          />
+    <div className="dashboard-stack dash-page">
+      {loadingFirst ? <DashboardPageHeader eyebrow="Intern Portal" title="Dashboard Overview" /> : null}
 
-          {error && (
-            <ErrorState
-              variant={classifyErrorMessage(error)}
-              size="inline"
-              description={error}
-              onRetry={loadDashboard}
-            />
-          )}
+      {error && (
+        <ErrorState
+          variant={classifyErrorMessage(error)}
+          size="inline"
+          description={error}
+          onRetry={loadDashboard}
+        />
+      )}
 
-          {shouldBlockPageContent(profile, applications) && loading ? (
-            <div className="stat-grid">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <Skeleton key={index} className="h-28 w-full rounded-2xl" />
-              ))}
-            </div>
-          ) : (
-            <>
-              <DashboardHero profile={profile} analysis={profile?.resume?.analysis} profileCompletion={profileCompletion} readiness={readiness} />
-
-              <DashboardTabs tabs={tabs} />
-            </>
-          )}
+      {loadingFirst ? (
+        <div className="stat-grid">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-28 w-full rounded-2xl" />
+          ))}
         </div>
+      ) : (
+        <>
+          <DashboardStage
+            focal={{ label: "Career Readiness", value: readiness.score, caption: tier.tier, tone: tier.colorVar }}
+            groups={[
+              {
+                stats: [
+                  { label: "Resume Score", value: resumeScore, suffix: "/100", meter: true },
+                  { label: "ATS Score", value: atsScore, suffix: "/100", meter: true },
+                  { label: "Role Match", value: roleMatch, suffix: "%", meter: true },
+                  { label: "Profile Completion", value: profileCompletion, suffix: "%", meter: true },
+                  { label: "Applications", value: applications.length },
+                  { label: "Interviews", value: interviewCount },
+                  { label: "Offers", value: offers },
+                  { label: "Saved Internships", value: savedInternships.length }
+                ]
+              }
+            ]}
+          >
+            <h1>Dashboard Overview</h1>
+            <p className="stage__name">{(profile?.fullName || "Intern").split(" ")[0]}</p>
+            <p>
+              {careerTarget ? (
+                <>
+                  Targeting <strong>{careerTarget}</strong> roles
+                </>
+              ) : (
+                <>Here&apos;s your placement readiness snapshot for today.</>
+              )}
+            </p>
+            <ReadinessBadge readiness={readiness} />
+            <ol className="stage__tiers" aria-label="Career readiness tiers">
+              {READINESS_TIERS.map((item) => (
+                <li key={item.tier} aria-current={item.tier === tier.tier ? "step" : undefined}>
+                  {item.tier} <span>{item.min}+</span>
+                </li>
+              ))}
+            </ol>
+          </DashboardStage>
+
+          <DashboardTabs tabs={tabs} />
+        </>
+      )}
+    </div>
   );
 }

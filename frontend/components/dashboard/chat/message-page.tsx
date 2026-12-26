@@ -338,6 +338,7 @@ export function MessagePage({ role }: MessagePageProps) {
 
   return (
     <div className="flex h-[calc(100dvh-4.5rem)] min-h-[32rem] flex-col gap-2.5" data-chat-workspace>
+      <h1 className="sr-only">Messages</h1>
       {error ? (
         <div
           role="alert"

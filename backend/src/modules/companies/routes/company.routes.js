@@ -17,6 +17,7 @@ const {
   requireViewRecruiters
 } = require("../../../shared/middleware/company-access.middleware");
 const { SIDEBAR_MODULE_KEYS } = require("../../../constants/sidebar-modules");
+const { cacheDashboard } = require("../../../shared/infrastructure/cache");
 const validateObjectId = require("../../../shared/middleware/validate-object-id.middleware");
 const logoUpload = require("../../../shared/middleware/logo-upload.middleware");
 const personalPhotoUpload = require("../../../shared/middleware/personal-photo-upload.middleware");
@@ -67,10 +68,12 @@ router.get(
   requireSidebarModule(SIDEBAR_MODULE_KEYS.APPLICATIONS),
   companyController.downloadApplicantResumesForInternship
 );
+router.get("/matched-candidates", requireSidebarModule(SIDEBAR_MODULE_KEYS.AI_INSIGHTS), cacheDashboard, companyController.getAllMatchedCandidates);
 router.get(
   "/internships/:id/matched-candidates",
   validateObjectId("id"),
   requireSidebarModule(SIDEBAR_MODULE_KEYS.AI_INSIGHTS),
+  cacheDashboard,
   companyController.getAiMatchedCandidates
 );
 router.get(
@@ -129,7 +132,7 @@ router.patch("/hr/:id/permissions", validateObjectId("id"), requireCeoHrManageme
 router.get("/recruiters", requireViewRecruiters(), companyController.getRecruiters);
 router.post("/recruiters", requireCeoHrManagement(), companyHrController.createHr);
 router.delete("/recruiters/:userId", validateObjectId("userId"), requireCeoHrManagement(), companyHrController.deleteHr);
-router.get("/analytics", requireSidebarModule(SIDEBAR_MODULE_KEYS.ANALYTICS), companyController.getCompanyAnalytics);
+router.get("/analytics", requireSidebarModule(SIDEBAR_MODULE_KEYS.ANALYTICS), cacheDashboard, companyController.getCompanyAnalytics);
 router.get("/hiring-scoring/templates", hiringScoringController.listTemplates);
 
 router.get("/notifications", notificationController.listNotifications);

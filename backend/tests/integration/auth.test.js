@@ -3,6 +3,9 @@ const app = require("../../src/app");
 const User = require("../../src/modules/authentication/models/User");
 const { createUser, createAdmin, createCompanyWithProfile, authHeader } = require("../helpers/factories");
 
+const mockSendMail = jest.fn().mockResolvedValue({});
+jest.mock("nodemailer", () => ({ createTransport: () => ({ sendMail: (...args) => mockSendMail(...args) }) }));
+
 describe("POST /api/auth/intern/login", () => {
   test("logs in with correct credentials and returns a token", async () => {
     const user = await createUser({ role: "intern", email: "intern.login@test.com" });
@@ -75,6 +78,87 @@ describe("POST /api/auth/admin/login", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.adminRole).toBe("super_admin");
+  });
+});
+
+describe("one-time codes", () => {
+  const send = (path, email) => request(app).post(path).send({ email });
+  const signup = (email) =>
+    request(app)
+      .post("/api/auth/intern/signup")
+      .send({ fullName: "New Intern", email, mobile: "9876543210", password: "Password123!" });
+  const emailedCode = () => mockSendMail.mock.calls.at(-1)[0].text.match(/code is (\d{6})/)[1];
+
+  afterEach(() => {
+    delete process.env.EMAIL_USER;
+    delete process.env.EMAIL_PASS;
+    process.env.NODE_ENV = "test";
+  });
+
+  describe("with mail configured", () => {
+    beforeEach(() => {
+      mockSendMail.mockClear();
+      process.env.EMAIL_USER = "sender@test.local";
+      process.env.EMAIL_PASS = "not-a-real-password";
+    });
+
+    test("password reset emails the code, never returns it, and answers unknown emails the same", async () => {
+      const user = await createUser({ role: "intern", email: "intern.reset@test.com" });
+      const answer = (res) => JSON.stringify([res.status, res.body.message, res.body.data]);
+
+      const known = await send("/api/auth/password/send-otp", user.email);
+      const unknown = await send("/api/auth/password/send-otp", "nobody@nowhere.test");
+
+      expect(known.status).toBe(200);
+      expect(known.body.data).not.toHaveProperty("otp");
+      expect(answer(known)).toBe(answer(unknown));
+      expect(mockSendMail).toHaveBeenCalledTimes(1);
+      expect(mockSendMail.mock.calls[0][0].to).toBe(user.email);
+      expect(JSON.stringify(known.body)).not.toContain(emailedCode());
+
+      const reset = await request(app)
+        .post("/api/auth/password/reset")
+        .send({ email: user.email, otp: emailedCode(), newPassword: "NewPassword123!" });
+      expect(reset.status).toBe(200);
+    });
+
+    test("intern signup needs the emailed code", async () => {
+      const email = "new.intern@test.com";
+
+      const sent = await send("/api/auth/intern/send-otp", email);
+      expect(sent.status).toBe(200);
+      expect(sent.body.data).not.toHaveProperty("otp");
+      expect(JSON.stringify(sent.body)).not.toContain(emailedCode());
+      expect((await signup(email)).status).toBe(400);
+
+      await request(app).post("/api/auth/intern/verify-otp").send({ email, otp: emailedCode() }).expect(200);
+      expect((await signup(email)).status).toBe(201);
+      expect((await User.findOne({ email })).emailVerified).toBe(true);
+    });
+  });
+
+  describe("without mail", () => {
+    test("intern signup skips the code and records the address as unverified", async () => {
+      const email = "nomail.intern@test.com";
+      const options = await request(app).get("/api/auth/options");
+
+      expect(options.body.data.emailVerification).toBe(false);
+      expect((await signup(email)).status).toBe(201);
+      expect((await User.findOne({ email })).emailVerified).toBe(false);
+    });
+
+    test("password reset shows the code in development only", async () => {
+      const user = await createUser({ role: "intern", email: "intern.nomail@test.com" });
+
+      process.env.NODE_ENV = "production";
+      const deployed = await send("/api/auth/password/send-otp", user.email);
+      expect(deployed.status).toBe(503);
+      expect(deployed.body.data?.otp).toBeUndefined();
+
+      process.env.NODE_ENV = "development";
+      const local = await send("/api/auth/password/send-otp", user.email);
+      expect(local.body.data.otp).toMatch(/^\d{6}$/);
+    });
   });
 });
 

@@ -13,6 +13,8 @@ const {
   verifyRefreshToken
 } = require("../../../shared/utils/jwt");
 const otpVerification = require("../services/otp-verification.service");
+const { sendOtpEmail } = require("../services/otp.service");
+const buildTransporter = require("../../../shared/config/mailer");
 const { VALIDATION_RULES } = require("../../../constants/validation-rules");
 const { logActivity } = require("../../../services/activity-log.service");
 
@@ -96,10 +98,11 @@ function validateEmail(email) {
   return otpVerification.validateEmail(email);
 }
 
-// OTP is returned directly in this response (never emailed) so the caller's own
-// UI can display it immediately. This never exposes another user's OTP: it is
-// only ever returned to the request that just generated it, for the email that
-// request named, and a fresh OTP invalidates the previous one for that email.
+// One-time codes travel by email. With no SMTP configured there is nowhere to send them.
+function isMailConfigured() {
+  return Boolean(buildTransporter());
+}
+
 function buildOtpSendResponse(res, { message, otp }) {
   return sendSuccess(res, {
     message,
@@ -107,13 +110,19 @@ function buildOtpSendResponse(res, { message, otp }) {
   });
 }
 
+// Tells the signup form whether to ask for an emailed code.
+exports.getAuthOptions = asyncHandler(async (req, res) => {
+  sendSuccess(res, { data: { emailVerification: isMailConfigured() } });
+});
+
 exports.sendInternOtp = asyncHandler(async (req, res) => {
   const result = await otpVerification.sendOtpForPurpose({
     email: req.body.email,
     purpose: "intern_signup",
     checkRegistered: true
   });
-  buildOtpSendResponse(res, { message: "OTP generated successfully", otp: result.otp });
+  await sendOtpEmail({ to: result.email, otp: result.otp });
+  buildOtpSendResponse(res, { message: "OTP sent to your email" });
 });
 
 exports.verifyInternOtp = asyncHandler(async (req, res) => {
@@ -145,13 +154,15 @@ exports.internSignup = asyncHandler(async (req, res) => {
     throw new AppError("Email already registered", 409);
   }
 
-  await otpVerification.assertVerifiedOtpForSignup(normalizedEmail, "intern_signup");
+  // With no SMTP configured no code can be sent, so the address is stored as unverified.
+  const emailVerified = isMailConfigured();
+  if (emailVerified) await otpVerification.assertVerifiedOtpForSignup(normalizedEmail, "intern_signup");
 
   const user = await User.create({
     email: normalizedEmail,
     passwordHash: await hashPassword(password),
     role: USER_ROLES.INTERN,
-    emailVerified: true
+    emailVerified
   });
 
   await InternProfile.create({
@@ -389,20 +400,27 @@ exports.sendPasswordResetOtp = asyncHandler(async (req, res) => {
   const normalizedEmail = otpVerification.normalizeEmail(req.body?.email);
   if (!validateEmail(normalizedEmail)) throw new AppError("Valid email is required", 400);
 
-  const user = await User.findOne({ email: normalizedEmail });
-  if (!user) {
-    return sendSuccess(res, {
-      message: "If an account exists for this email, an OTP has been sent.",
-      data: { retryAfterSeconds: otpVerification.RESEND_COOLDOWN_SECONDS }
-    });
+  // shortcut: with no SMTP configured, development shows the reset code on screen, so anyone who can
+  // reach such a server can take over any account. Set EMAIL_USER and EMAIL_PASS to email it instead.
+  const mailConfigured = isMailConfigured();
+  if (!mailConfigured && process.env.NODE_ENV !== "development") {
+    throw new AppError("Password reset is not available yet. Please contact support.", 503);
   }
+
+  const sent = { message: "If an account exists for this email, an OTP has been sent." };
+  const user = await User.findOne({ email: normalizedEmail });
+  if (!user) return buildOtpSendResponse(res, sent);
 
   const result = await otpVerification.sendOtpForPurpose({
     email: normalizedEmail,
     purpose: "password_reset",
     checkRegistered: false
   });
-  buildOtpSendResponse(res, { message: "Password reset OTP generated", otp: result.otp });
+  if (!mailConfigured) {
+    return buildOtpSendResponse(res, { message: "Password reset OTP generated", otp: result.otp });
+  }
+  await sendOtpEmail({ to: result.email, otp: result.otp });
+  buildOtpSendResponse(res, sent);
 });
 
 exports.resetPasswordWithOtp = asyncHandler(async (req, res) => {

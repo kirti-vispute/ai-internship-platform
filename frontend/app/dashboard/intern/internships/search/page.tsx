@@ -30,6 +30,7 @@ import { CompanyPublicCard } from "@/components/dashboard/shared/company-public-
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 
 export default function SearchInternshipsPage() {
   const [profile, setProfile] = useState<InternProfile | null>(null);
@@ -155,7 +156,9 @@ export default function SearchInternshipsPage() {
 
   return (
     <>
-      <SectionPanel title="Search Internships">
+      <div className="dashboard-stack">
+      <DashboardPageHeader title="Search Internships" subtitle="Find open roles and apply." />
+      <SectionPanel title="Search Internships" hideTitle>
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <SearchInput
@@ -273,6 +276,7 @@ export default function SearchInternshipsPage() {
             )}
           </div>
         </SectionPanel>
+      </div>
         {selectedInternship && (
           <InternApplicationModal
             internship={selectedInternship}

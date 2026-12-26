@@ -3,20 +3,15 @@
 import { motion } from "framer-motion";
 import {
   Activity,
-  BarChart3,
-  Bookmark,
   Briefcase,
   Calendar,
-  CheckCircle2,
   ClipboardList,
   FileUp,
-  Gauge,
   MapPin,
   Pencil,
   PieChart,
   Search,
   Target,
-  Trophy,
   Wand2
 } from "lucide-react";
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
@@ -29,8 +24,6 @@ import type { Application, InAppNotification, InternProfile, Recommendation, Res
 import type { ScheduledInterviewRecord } from "@/lib/interview-workflow";
 
 const cardBase = "rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surface)] shadow-[0_1px_2px_var(--ds-shadow)]";
-
-const OFFER_STATUSES = new Set(["offered", "selected", "hired"]);
 
 export type StatusGroup = "applied" | "interviewing" | "offered" | "rejected";
 
@@ -150,70 +143,6 @@ export function RecommendationsCard({
   );
 }
 
-/* ------------------------------- Statistics ------------------------------- */
-
-export function StatisticsCards({
-  profile,
-  analysis,
-  profileCompletion,
-  applications,
-  interviewCount,
-  savedCount = 0,
-  loading
-}: {
-  profile: InternProfile | null;
-  analysis: ResumeAnalysis | null | undefined;
-  profileCompletion: number;
-  applications: Application[];
-  interviewCount: number;
-  savedCount?: number;
-  loading?: boolean;
-}) {
-  const offers = applications.filter((app) => OFFER_STATUSES.has(String(app.status || "").toLowerCase())).length;
-  const resumeScore = Math.round(analysis?.overallScore ?? profile?.resume?.score ?? 0);
-  const atsScore = Math.round(analysis?.categoryScores?.ats ?? analysis?.compositeScores?.ats ?? 0);
-
-  const stats = [
-    { label: "Resume Score", value: `${resumeScore}/100`, icon: BarChart3 },
-    { label: "ATS Score", value: `${atsScore}/100`, icon: Gauge },
-    { label: "Profile Completion", value: `${profileCompletion}%`, icon: CheckCircle2 },
-    { label: "Applications", value: applications.length, icon: ClipboardList },
-    { label: "Interviews", value: interviewCount, icon: Calendar },
-    { label: "Offers", value: offers, icon: Trophy },
-    { label: "Saved Internships", value: savedCount, icon: Bookmark }
-  ];
-
-  if (loading) {
-    return (
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 7 }).map((_, i) => (
-          <Skeleton key={i} className="h-24 w-full rounded-2xl" />
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map((stat, idx) => (
-        <ScrollReveal key={stat.label} variant="fade-up" distance={10} delayMs={idx * 40} once>
-          <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }} className={cn(cardBase, "p-4")}>
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ds-surface-raised)] text-[var(--ds-accent)]">
-                <AppIcon icon={stat.icon} size="sm" className="text-current" />
-              </span>
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-[var(--ds-muted)]">{stat.label}</p>
-                <p className="text-xl font-bold tabular-nums text-[var(--ds-text)]">{stat.value}</p>
-              </div>
-            </div>
-          </motion.div>
-        </ScrollReveal>
-      ))}
-    </div>
-  );
-}
-
 /* ------------------------------ Quick Actions ------------------------------ */
 
 export function QuickActions() {
@@ -227,7 +156,7 @@ export function QuickActions() {
 
   return (
     <ScrollReveal variant="fade-up" distance={12} once>
-      <div aria-label="Quick actions" role="group" className="flex flex-wrap gap-2">
+      <div aria-label="Quick actions" role="group" className="intern-actions">
           {actions.map((action, index) => (
             <Button
               key={action.href}
@@ -235,7 +164,7 @@ export function QuickActions() {
               type="button"
               size="sm"
               variant={index === 0 ? "primary" : "ghost"}
-              className="gap-2"
+              className="gap-2.5"
             >
               <AppIcon icon={action.icon} size="xs" className="text-current" />
               {action.label}
@@ -402,11 +331,12 @@ function ApplicationsTimelineChart({ applications }: { applications: Application
   return (
     <div>
       <ChartLegend groups={usedGroups} />
-      <div className="flex h-40 items-end gap-3 px-1">
+      {/* Tall enough for the h-32 bar plus its two labels, so it can't ride up over the legend. */}
+      <div className="flex h-48 items-end gap-3 px-1">
         {entries.map(([label, counts]) => {
           const total = counts.applied + counts.interviewing + counts.offered + counts.rejected;
           return (
-            <div key={label} className="flex flex-1 flex-col items-center gap-2">
+            <div key={label} className="flex max-w-16 flex-1 flex-col items-center gap-2">
               <div
                 className="flex h-32 w-full flex-col-reverse overflow-hidden rounded-lg bg-[var(--ds-surface-raised)]"
                 title={`${label}: ${total} application${total === 1 ? "" : "s"}`}

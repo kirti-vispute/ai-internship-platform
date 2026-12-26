@@ -2,7 +2,6 @@
 
 import { Children } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { cn } from "@/lib/utils";
 
 type RevealVariant =
   | "fade-up"
@@ -85,7 +84,7 @@ export function ScrollReveal({
   distance = 14,
   variant = "fade-up",
   threshold = 0.18,
-  once = false,
+  once = true,
   staggerMs = 85
 }: ScrollRevealProps) {
   const reducedMotion = useReducedMotion();
@@ -97,7 +96,7 @@ export function ScrollReveal({
     const items = Children.toArray(children);
     return (
       <motion.div
-        className={cn("will-change-transform", className)}
+        className={className}
         style={{ overflow: "visible" }}
         initial="hidden"
         whileInView="visible"
@@ -125,7 +124,7 @@ export function ScrollReveal({
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                transition: { duration: 0.72, ease: EASE }
+                transition: { duration: 0.45, ease: EASE }
               }
             }}
           >
@@ -140,7 +139,7 @@ export function ScrollReveal({
 
   return (
     <motion.div
-      className={cn("will-change-transform", className)}
+      className={className}
       initial="hidden"
       whileInView="visible"
       viewport={viewport}
@@ -150,7 +149,7 @@ export function ScrollReveal({
           ...states.visible,
           transition: {
             delay,
-            duration: 0.72,
+            duration: 0.45,
             ease: EASE
           }
         }

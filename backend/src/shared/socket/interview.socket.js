@@ -44,12 +44,14 @@ function forgetInterviewRoomAccess(socket, roomId) {
   socket.data.interviewRooms?.delete(String(roomId));
 }
 
-function removeMemberFromRoster(io, roomId, userId) {
+function removeMemberFromRoster(io, roomId, userId, socketId) {
   const roster = roomMembers.get(roomId);
   if (!roster) return null;
   const key = String(userId);
   const existing = roster.get(key);
-  if (!existing) return null;
+  // A newer connection for the same user owns the entry: a late leave or
+  // disconnect from the replaced one must not remove it.
+  if (!existing || existing.socketId !== socketId) return null;
   roster.delete(key);
   if (roster.size === 0) roomMembers.delete(roomId);
   io.to(interviewRoomChannel(roomId)).emit("interview:participant:update", {
@@ -116,6 +118,13 @@ function initInterviewSocket() {
             staleSocket.leave(interviewRoomChannel(normalizedRoomId));
             forgetInterviewRoomAccess(staleSocket, normalizedRoomId);
           }
+          // Everyone else still has a video tile for the old connection.
+          socket.to(interviewRoomChannel(normalizedRoomId)).emit("interview:participant:update", {
+            roomId: normalizedRoomId,
+            userId,
+            socketId: staleEntry.socketId,
+            joined: false
+          });
         }
 
         const participantName = resolveParticipantDisplayName(socket, joined.participantRole, joined.application);
@@ -156,6 +165,7 @@ function initInterviewSocket() {
           room: joined.room,
           participantRole: joined.participantRole,
           selfSocketId: socket.id,
+          selfName: participantName,
           participants: rosterForNewcomer
         });
       } catch (error) {
@@ -294,7 +304,7 @@ function initInterviewSocket() {
         const normalizedRoomId = normalizeRoomId(roomId);
         socket.leave(interviewRoomChannel(normalizedRoomId));
         forgetInterviewRoomAccess(socket, normalizedRoomId);
-        removeMemberFromRoster(io, normalizedRoomId, socket.user._id);
+        if (!removeMemberFromRoster(io, normalizedRoomId, socket.user._id, socket.id)) return;
         interviewRoomService.recordParticipantLeft(normalizedRoomId, socket.user._id).catch((err) => {
           console.error(`[interviews] failed to record participant leave for room ${normalizedRoomId}:`, err.message);
         });
@@ -326,7 +336,7 @@ function initInterviewSocket() {
       const rooms = socket.data.interviewRooms;
       if (!rooms || rooms.size === 0) return;
       rooms.forEach((roomId) => {
-        removeMemberFromRoster(io, roomId, socket.user._id);
+        if (!removeMemberFromRoster(io, roomId, socket.user._id, socket.id)) return;
         interviewRoomService.recordParticipantLeft(roomId, socket.user._id).catch((err) => {
           console.error(`[interviews] failed to record participant leave on disconnect for room ${roomId}:`, err.message);
         });

@@ -170,13 +170,14 @@ test.describe("Admin dashboard workflows", () => {
       })
     );
 
+    // Reduced motion: the numbers land at once instead of counting up.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/dashboard/admin");
-    // Scoped to SummaryStatCard's own value class (confirmed via DOM:
-    // <p class="ds-stat-value">N</p>) -- users/internships aren't mocked in
-    // this test, so their real (unmocked) growth-chart sr-only data tables
-    // can contain coincidentally-matching numbers; a bare text match would
+    // Scoped to the overview tiles' own numbers -- users/internships aren't
+    // mocked in this test, so their real (unmocked) growth-chart sr-only data
+    // tables can contain coincidentally-matching numbers; a bare text match would
     // false-positive/negative against those unrelated <td> cells.
-    const statValues = page.locator("main p.ds-stat-value");
+    const statValues = page.locator("main .stage__stats strong");
     await expect(statValues.filter({ hasText: /^42$/ })).toBeVisible(); // Total Students
     await expect(statValues.filter({ hasText: /^15$/ })).toBeVisible(); // Total Companies
     await expect(statValues.filter({ hasText: /^8$/ })).toBeVisible(); // Active Internships
@@ -213,12 +214,14 @@ test.describe("Admin dashboard workflows", () => {
     await page.route("**/api/admin/users*", (route) => route.fulfill({ json: { users: [], page: 1, limit: 100, total: 0 } }));
     await page.route("**/api/admin/internships*", (route) => route.fulfill({ json: { internships: [] } }));
 
+    // Reduced motion: the numbers land at once instead of counting up.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/dashboard/admin");
     await expect(page.locator("body")).not.toContainText(/something went wrong|NaN|undefined/i);
     // All 7 cards are driven by these mocks and should read "0". Scoped to
-    // SummaryStatCard's own value class -- see the comment in the previous
+    // the tiles' own numbers -- see the comment in the previous
     // test on why a bare text match risks colliding with unrelated numbers.
-    await expect(page.locator("main p.ds-stat-value").filter({ hasText: /^0$/ })).toHaveCount(7);
+    await expect(page.locator("main .stage__stats strong").filter({ hasText: /^0$/ })).toHaveCount(7);
   });
 
   // --- Charts -----------------------------------------------------------
@@ -1448,14 +1451,14 @@ test.describe("Admin Settings module", () => {
     expect(subAdminCount).toBeLessThan(superAdminCount);
   });
 
-  test("static MFA policy, session security, and dev-seed notices render correctly", async ({ page }) => {
+  test("sign-in and session notices render, without printing any credentials", async ({ page }) => {
     await loginAsRoleViaApi(page, "admin", ADMIN_EMAIL, ADMIN_PASSWORD);
     await page.goto("/dashboard/admin/settings");
-    await expect(page.getByText("Admin MFA Policy", { exact: true })).toBeVisible();
-    await expect(page.getByText(/mandatory OTP verification/i)).toBeVisible();
+    await expect(page.getByText("Admin Sign-in", { exact: true })).toBeVisible();
+    await expect(page.getByText(/no one-time code is asked/i)).toBeVisible();
     await expect(page.getByText("Session Security", { exact: true })).toBeVisible();
     await expect(page.getByText(/access tokens auto-refresh/i)).toBeVisible();
-    await expect(page.getByText("Default Admin Credentials (dev seed)", { exact: true })).toBeVisible();
+    await expect(page.getByText(ADMIN_PASSWORD)).toHaveCount(0);
   });
 
   test("Settings view renders correctly in light and dark appearance", async ({ page }) => {

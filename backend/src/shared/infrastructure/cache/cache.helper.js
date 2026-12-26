@@ -1,8 +1,9 @@
 // Reusable cache helpers built on the Redis connection manager.
 //
-// Every helper is fail-safe: if Redis is disabled or unavailable, reads return
-// null (a miss) and writes/deletes become no-ops. `cacheOrFetch` always resolves
-// the value by falling through to the factory. Nothing here ever throws.
+// Every helper is fail-safe: if caching is disabled, reads return null (a miss)
+// and writes/deletes become no-ops. With CACHE_ENABLED=true but no Redis server
+// reachable, the same calls use memory inside this process. `cacheOrFetch` always
+// resolves the value by falling through to the factory. Nothing here ever throws.
 
 const logger = require("../../logger");
 const connection = require("./redis.connection");
@@ -29,10 +30,41 @@ function deserialize(raw) {
   }
 }
 
+// shortcut: 500 entries, one process. Run a Redis server once there is more than one API instance.
+const LOCAL_LIMIT = 500;
+const local = new Map(); // prefixed key -> { raw, expiresAt }
+
+function localGet(key) {
+  const entry = local.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    local.delete(key);
+    return null;
+  }
+  return entry.raw;
+}
+
+function localSet(key, raw, ttlSeconds) {
+  local.delete(key);
+  if (local.size >= LOCAL_LIMIT) local.delete(local.keys().next().value);
+  local.set(key, { raw, expiresAt: ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : Infinity });
+}
+
+function localDelete(keys) {
+  return keys.filter((key) => local.delete(key)).length;
+}
+
+// Redis-style glob where only "*" is special.
+function localMatches(pattern) {
+  const source = pattern.split("*").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*");
+  const regex = new RegExp(`^${source}$`);
+  return [...local.keys()].filter((key) => regex.test(key));
+}
+
 // Retrieve and JSON-decode a cached value. Returns null on miss / unavailable.
 async function getCache(key) {
   const client = connection.getClient();
-  if (!client) return null;
+  if (!client) return connection.isEnabled() ? deserialize(localGet(prefixed(key))) : null;
   try {
     const raw = await client.get(prefixed(key));
     return deserialize(raw);
@@ -45,8 +77,12 @@ async function getCache(key) {
 // JSON-encode and store a value with a TTL (seconds). Returns true on success.
 async function setCache(key, value, ttlSeconds) {
   const client = connection.getClient();
-  if (!client) return false;
   const ttl = Number.isFinite(ttlSeconds) ? ttlSeconds : connection.getDefaultTtl();
+  if (!client) {
+    if (!connection.isEnabled()) return false;
+    localSet(prefixed(key), serialize(value), ttl);
+    return true;
+  }
   try {
     if (ttl > 0) {
       await client.set(prefixed(key), serialize(value), "EX", ttl);
@@ -63,8 +99,8 @@ async function setCache(key, value, ttlSeconds) {
 // Delete one or more keys. Returns the number of keys removed.
 async function deleteCache(keys) {
   const client = connection.getClient();
-  if (!client) return 0;
   const list = Array.isArray(keys) ? keys : [keys];
+  if (!client) return localDelete(list.map(prefixed));
   if (list.length === 0) return 0;
   try {
     return await client.del(...list.map(prefixed));
@@ -78,7 +114,7 @@ async function deleteCache(keys) {
 // Uses non-blocking SCAN so it stays safe on large keyspaces. Returns count deleted.
 async function deleteByPattern(pattern) {
   const client = connection.getClient();
-  if (!client) return 0;
+  if (!client) return localDelete(localMatches(prefixed(pattern)));
 
   return new Promise((resolve) => {
     let deleted = 0;

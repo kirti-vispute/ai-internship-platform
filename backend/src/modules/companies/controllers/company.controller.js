@@ -857,6 +857,7 @@ exports.updateInterviewRound = asyncHandler(async (req, res) => {
     const previousDate = round.interviewDate;
     const previousTime = round.interviewTime;
     const previousStatus = round.status;
+    const previousTimezone = round.timezone;
 
     if (status) {
       const normalizedStatus = String(status).toLowerCase();
@@ -880,9 +881,11 @@ exports.updateInterviewRound = asyncHandler(async (req, res) => {
       round.meetingLink = "";
     }
 
+    // Compare what was sent with what is stored: the round is only updated further down.
     rescheduled =
-      (interviewDate && normalizeDateKey(previousDate) !== normalizeDateKey(round.interviewDate)) ||
-      (interviewTime !== undefined && String(previousTime || "").slice(0, 5) !== String(round.interviewTime || "").slice(0, 5));
+      (Boolean(interviewDate) &&
+        normalizeDateKey(previousDate) !== normalizeDateKey(parseInterviewDateOnly(interviewDate))) ||
+      (interviewTime !== undefined && String(previousTime || "").slice(0, 5) !== String(interviewTime || "").trim().slice(0, 5));
 
     if (rescheduled) {
       round.rescheduleHistory.push({
@@ -897,8 +900,13 @@ exports.updateInterviewRound = asyncHandler(async (req, res) => {
     if (interviewTime !== undefined) round.interviewTime = String(interviewTime || "").trim();
     round.updatedAt = new Date();
 
-    if (rescheduled) {
-      await interviewRoomService.syncRoomScheduleForRound(round._id, round.interviewDate, round.interviewTime);
+    if (rescheduled || round.timezone !== previousTimezone) {
+      await interviewRoomService.syncRoomScheduleForRound(
+        round._id,
+        round.interviewDate,
+        round.interviewTime,
+        round.timezone
+      );
     }
 
     // Cancelling a round or marking it a no-show is a round-level outcome —
@@ -939,6 +947,13 @@ exports.updateInterviewRound = asyncHandler(async (req, res) => {
       changeTypes.push("updated");
     }
   });
+
+  // An online round with no link (field cleared, or switched from in-person) gets its platform room back.
+  if (isEnabled("ENABLE_INTERVIEW_ROOMS") && round.mode === "online" && !round.meetingLink && round.status === "scheduled") {
+    const room = await interviewRoomService.createRoomForRound({ application, round });
+    round.meetingLink = interviewRoomService.resolveClientInterviewUrl(room.roomId);
+    await application.save();
+  }
 
   for (const changeType of changeTypes) {
     await notifyInterviewUpdated({
@@ -1019,28 +1034,47 @@ exports.addHrFeedback = asyncHandler(async (req, res) => {
   });
 });
 
+async function matchedCandidatesFor(internship, companyId, user) {
+  const applications = await Application.find(applicantsQueryForInternship(internship._id, companyId, user)).populate("intern");
+  const profiles = applications.map((item) => item.intern).filter(Boolean);
+
+  // Only what CompanyMatchedCandidate declares: whole profiles (resume text and analysis) made this megabytes.
+  return rankApplicantsForInternship(internship, profiles).map(({ profile, score, skillGap }) => ({
+    internProfile: {
+      _id: profile._id,
+      fullName: profile.fullName,
+      email: profile.email,
+      mobile: profile.mobile,
+      skills: profile.skills,
+      resume: { score: profile.resume?.score }
+    },
+    score,
+    skillGap
+  }));
+}
+
 exports.getAiMatchedCandidates = asyncHandler(async (req, res) => {
   const company = await getCompanyProfileByUserId(req.user._id);
   const internship = await companyQuery.findInternshipById(company._id, req.params.id, req.user);
 
-  const applications = await Application.find(
-    applicantsQueryForInternship(internship._id, company._id, req.user)
-  ).populate("intern");
-  const profiles = applications.map((item) => item.intern).filter(Boolean);
-
-  const ranked = rankApplicantsForInternship(internship, profiles);
-
   return sendSuccess(res, {
-    data: {
-      internship,
-      matchedCandidates: ranked.map((item) => ({
-        internProfile: item.profile,
-        score: item.score,
-        skillGap: item.skillGap
-      }))
-    },
+    data: { internship, matchedCandidates: await matchedCandidatesFor(internship, company._id, req.user) },
     meta: buildListMeta(req.user)
   });
+});
+
+// Every posting in one request: one request each filled the browser's six connections.
+exports.getAllMatchedCandidates = asyncHandler(async (req, res) => {
+  const company = await getCompanyProfileByUserId(req.user._id);
+  const { internships } = await companyQuery.findInternships(company._id, req.user, { limit: 100 });
+  const results = await Promise.all(
+    internships.map(async (internship) => ({
+      internshipId: internship._id,
+      matchedCandidates: await matchedCandidatesFor(internship, company._id, req.user)
+    }))
+  );
+
+  return sendSuccess(res, { data: { results }, meta: buildListMeta(req.user) });
 });
 
 exports.assignInternshipRecruiter = asyncHandler(async (req, res) => {

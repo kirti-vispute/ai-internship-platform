@@ -168,6 +168,10 @@ function matchesFilters(job, filters = {}) {
   if (filters.category && filters.category !== "all") {
     if (classifyExperienceLevel(job) !== filters.category) return false;
   }
+  // A job with no date is left out here: it cannot be shown to be recent.
+  if (filters.days && !(new Date(job.postedAt || 0).getTime() >= Date.now() - filters.days * 24 * 60 * 60 * 1000)) {
+    return false;
+  }
   return true;
 }
 

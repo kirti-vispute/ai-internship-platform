@@ -1,6 +1,7 @@
 const { PLATFORM_CONFIG } = require("../../config/platform.config");
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_TRANSCRIBE_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 const MAX_RETRY_WAIT_MS = 5000;
 
 // Set after a 429 too long to wait out, so later calls fall back at once
@@ -64,4 +65,34 @@ async function completeWithGroq({ systemPrompt, userPrompt, maxTokens = 1024, te
   }
 }
 
-module.exports = { completeWithGroq };
+// Groq picks the audio format from the file extension.
+function audioExtension(mimeType) {
+  if (/mp4|m4a|aac/.test(mimeType)) return "mp4";
+  if (/ogg/.test(mimeType)) return "ogg";
+  if (/wav/.test(mimeType)) return "wav";
+  return "webm";
+}
+
+async function transcribeWithGroq({ buffer, mimeType, prompt = "" }) {
+  const form = new FormData();
+  form.append("file", new Blob([buffer], { type: mimeType }), `speech.${audioExtension(mimeType)}`);
+  form.append("model", PLATFORM_CONFIG.ai.groqTranscribeModel);
+  form.append("language", "en");
+  form.append("temperature", "0");
+  form.append("response_format", "json");
+  if (prompt) form.append("prompt", prompt);
+
+  const response = await fetch(GROQ_TRANSCRIBE_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${PLATFORM_CONFIG.ai.groqApiKey}` },
+    body: form,
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!response.ok) {
+    throw new Error(`Groq transcription failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
+  }
+  const payload = await response.json();
+  return String(payload?.text || "").trim();
+}
+
+module.exports = { completeWithGroq, transcribeWithGroq };

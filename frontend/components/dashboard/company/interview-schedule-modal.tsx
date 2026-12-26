@@ -26,7 +26,8 @@ import { cn } from "@/lib/utils";
 import type { InterviewScheduleSlot } from "@/lib/ai-hiring";
 import {
   INTERVIEW_DEFAULT_DURATION_MINUTES,
-  INTERVIEW_DURATION_OPTIONS
+  INTERVIEW_DURATION_OPTIONS,
+  toLocalDateKey
 } from "@/lib/interview-workflow";
 import { InterviewerCombobox } from "./interviewer-combobox";
 
@@ -41,10 +42,12 @@ type InterviewType = (typeof INTERVIEW_TYPE_VALUES)[number];
 type InterviewMode = "online" | "offline";
 
 /* Platform quick-select maps onto the existing mode + meetingLink fields —
-   no new API fields. The platform is re-derived from the link for display. */
-type Platform = "meet" | "zoom" | "teams" | "offline";
+   no new API fields. The platform is re-derived from the link for display.
+   "room" is the built-in video room: an empty link, which the server fills in. */
+type Platform = "room" | "meet" | "zoom" | "teams" | "offline";
 
 const PLATFORMS: Array<{ value: Platform; label: string; placeholder?: string }> = [
+  { value: "room", label: "CareerSetu Room" },
   { value: "meet", label: "Google Meet", placeholder: "https://meet.google.com/…" },
   { value: "zoom", label: "Zoom", placeholder: "https://zoom.us/j/…" },
   { value: "teams", label: "Microsoft Teams", placeholder: "https://teams.microsoft.com/…" },
@@ -53,6 +56,7 @@ const PLATFORMS: Array<{ value: Platform; label: string; placeholder?: string }>
 
 export function detectPlatformFromLink(link?: string): Platform {
   const value = String(link || "").toLowerCase();
+  if (!value || value.includes("/interview/")) return "room";
   if (value.includes("zoom.us")) return "zoom";
   if (value.includes("teams.microsoft") || value.includes("teams.live")) return "teams";
   return "meet";
@@ -94,7 +98,7 @@ export function InterviewScheduleModal({
   const [durationMinutes, setDurationMinutes] = useState<number>(INTERVIEW_DEFAULT_DURATION_MINUTES);
   const [interviewer, setInterviewer] = useState("");
   const [interviewMode, setInterviewMode] = useState<InterviewMode>("online");
-  const [platform, setPlatform] = useState<Platform>("meet");
+  const [platform, setPlatform] = useState<Platform>("room");
   const [meetingLink, setMeetingLink] = useState("");
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
@@ -139,7 +143,8 @@ export function InterviewScheduleModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  // The recruiter's own calendar day; toISOString() would give the UTC one.
+  const today = toLocalDateKey(new Date());
 
   const errors = useMemo(() => {
     const next: { date?: string; time?: string; location?: string; link?: string } = {};
@@ -147,11 +152,13 @@ export function InterviewScheduleModal({
     else if (interviewDate < today) next.date = "The date can't be in the past.";
     if (!interviewTime) next.time = "Please choose a start time.";
     if (interviewMode === "offline" && !location.trim()) next.location = "Add a venue or address for the on-site interview.";
-    if (interviewMode === "online" && meetingLink.trim() && !/^https?:\/\//i.test(meetingLink.trim())) {
-      next.link = "Enter a valid link starting with http:// or https://";
+    const link = meetingLink.trim();
+    if (interviewMode === "online" && platform !== "room") {
+      if (!link) next.link = "Paste the meeting link, or choose CareerSetu Room.";
+      else if (!/^https?:\/\//i.test(link)) next.link = "Enter a valid link starting with http:// or https://";
     }
     return next;
-  }, [interviewDate, interviewTime, interviewMode, location, meetingLink, today]);
+  }, [interviewDate, interviewTime, interviewMode, platform, location, meetingLink, today]);
 
   const isValid = Object.keys(errors).length === 0;
 
@@ -169,7 +176,9 @@ export function InterviewScheduleModal({
       timezone: typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "",
       interviewers: trimmedInterviewer ? [{ name: trimmedInterviewer, role: "" }] : [],
       mode: interviewMode,
-      meetingLink: interviewMode === "online" ? meetingLink.trim() : "",
+      // A platform room keeps its own link; a new one is created when the field is empty.
+      meetingLink:
+        interviewMode !== "online" || (platform === "room" && !meetingLink.includes("/interview/")) ? "" : meetingLink.trim(),
       location: interviewMode === "offline" ? location.trim() : "",
       notes: notes.trim()
     });
@@ -335,7 +344,7 @@ export function InterviewScheduleModal({
           {/* Platform quick-select (maps to existing online/offline mode) */}
           <div>
             <span className="mb-1.5 block text-xs font-semibold text-[var(--ds-muted)]">Meeting platform</span>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Meeting platform">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Meeting platform">
               {PLATFORMS.map(({ value, label }) => {
                 const active = platform === value;
                 const Icon = value === "offline" ? MapPin : Video;
@@ -372,10 +381,15 @@ export function InterviewScheduleModal({
           </div>
 
           {/* Conditional: link or location */}
-          {interviewMode === "online" ? (
+          {platform === "room" ? (
+            <p className="flex items-start gap-2 rounded-[var(--ds-radius-sm)] bg-[var(--ds-surface-raised)] px-3 py-2 text-xs text-[var(--ds-muted)]">
+              <AppIcon icon={Video} size="xs" className="mt-0.5" />
+              <span>Video, chat and live transcript inside CareerSetu. The join link is created when you save.</span>
+            </p>
+          ) : interviewMode === "online" ? (
             <div>
               <label htmlFor="interview-link" className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--ds-muted)]">
-                <AppIcon icon={Link2} size="xs" /> Meeting link <span className="font-normal text-[var(--ds-muted)]">(optional)</span>
+                <AppIcon icon={Link2} size="xs" /> Meeting link
               </label>
               <input
                 id="interview-link"
@@ -387,11 +401,7 @@ export function InterviewScheduleModal({
                 aria-invalid={Boolean(touched && errors.link)}
                 onChange={(event) => setMeetingLink(event.target.value)}
               />
-              {touched && errors.link ? (
-                <p className="mt-1 text-xs text-[var(--ds-danger)]">{errors.link}</p>
-              ) : (
-                <p className="mt-1 text-xs text-[var(--ds-muted)]">Leave blank to auto-generate a secure platform room.</p>
-              )}
+              {touched && errors.link ? <p className="mt-1 text-xs text-[var(--ds-danger)]">{errors.link}</p> : null}
             </div>
           ) : (
             <div>

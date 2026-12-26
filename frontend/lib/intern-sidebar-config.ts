@@ -81,6 +81,7 @@ const BASE_SECTIONS: InternSidebarSectionConfig[] = [
           collapsibleIcon: Bot,
           items: [
             { label: "Job Agent Dashboard", href: "/dashboard/intern/job-agent", icon: Bot },
+            { label: "LinkedIn Scraper", href: "/dashboard/intern/job-agent/linkedin", icon: Search, navVariant: "muted" as const },
             { label: "Application Tracker", href: "/dashboard/intern/job-agent/tracker", icon: ClipboardList, navVariant: "muted" as const },
             { label: "Agent Settings", href: "/dashboard/intern/job-agent/settings", icon: Sparkles, navVariant: "muted" as const }
           ]

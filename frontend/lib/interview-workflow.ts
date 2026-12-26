@@ -91,6 +91,43 @@ function normalizeInterviewTimeInput(raw: string): string {
   return trimmed.slice(0, 5);
 }
 
+/** A round's date and time are the recruiter's wall clock, in `timezone`. Rewrite them in the viewer's zone
+ *  so countdowns and Join buttons open at the same instant the server does. */
+export function toViewerLocalTime(interviewDate: string, interviewTime: string, timezone?: string) {
+  const dateKey = normalizeInterviewDateInput(interviewDate);
+  const unchanged = { interviewDate: dateKey, interviewTime };
+  if (!timezone || !dateKey || !interviewTime) return unchanged;
+
+  let format: Intl.DateTimeFormat;
+  try {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric"
+    });
+  } catch {
+    return unchanged;
+  }
+
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const [hour, minute] = normalizeInterviewTimeInput(interviewTime).split(":").map(Number);
+  const wall = Date.UTC(year, month - 1, day, hour, minute);
+  if (Number.isNaN(wall)) return unchanged;
+  const offsetAt = (instant: number) => {
+    const p = Object.fromEntries(format.formatToParts(instant).map((part) => [part.type, Number(part.value)]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - instant;
+  };
+  const local = new Date(wall - offsetAt(wall - offsetAt(wall)));
+  return {
+    interviewDate: toLocalDateKey(local),
+    interviewTime: `${String(local.getHours()).padStart(2, "0")}:${String(local.getMinutes()).padStart(2, "0")}`
+  };
+}
+
 export function parseInterviewDateTime(interviewDate?: string, interviewTime?: string): Date | null {
   const datePart = normalizeInterviewDateInput(interviewDate);
   if (!datePart) return null;
@@ -331,8 +368,11 @@ export function extractAllFromApplication(app: Application | CompanyApplication)
   const roleId = ("internshipId" in app ? app.internshipId : undefined) || internship?._id;
 
   return rounds.map((round, index) => {
-    const interviewDate = normalizeInterviewDateInput(round.interviewDate) || String(round.interviewDate || "");
-    const interviewTime = round.interviewTime || "";
+    const { interviewDate, interviewTime } = toViewerLocalTime(
+      String(round.interviewDate || ""),
+      round.interviewTime || "",
+      round.timezone
+    );
     const durationMinutes = resolveRoundDurationMinutes(round);
     const displayStatus = resolveInterviewDisplayStatus(round.status, interviewDate, interviewTime, Date.now(), durationMinutes);
     const meetingLink = round.meetingLink || "";

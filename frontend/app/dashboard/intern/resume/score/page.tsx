@@ -8,6 +8,7 @@ import { InternProfile, InternshipListing, fetchInternProfileWithScore, peekInte
 import { ReportDownloadButton } from "@/components/reports/report-download-button";
 import { apiRequest } from "@/lib/api-client";
 import { SkeletonPage } from "@/components/ui/skeleton";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 
 export default function InternResumeScorePage() {
   const router = useRouter();
@@ -85,7 +86,12 @@ export default function InternResumeScorePage() {
   );
 
   return (
-    <>
+    <div className="dashboard-stack">
+      <DashboardPageHeader
+        title="Resume Score"
+        subtitle="How your resume reads for the role you are aiming at."
+        actions={<ReportDownloadButton reportKey="resume-analysis" label="Download Resume Analysis PDF" disabled={!profile?.resumeUploaded} />}
+      />
       {loading ? (
           <SkeletonPage />
         ) : (
@@ -96,10 +102,7 @@ export default function InternResumeScorePage() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <InternshipPicker value={internshipId} onChange={handleInternshipChange} />
-              <ReportDownloadButton reportKey="resume-analysis" label="Download Resume Analysis PDF" disabled={!profile?.resumeUploaded} />
-            </div>
+            <InternshipPicker value={internshipId} onChange={handleInternshipChange} />
 
             <ResumeIntelligenceDashboard
               profile={profile}
@@ -110,6 +113,6 @@ export default function InternResumeScorePage() {
             />
           </div>
       )}
-    </>
+    </div>
   );
 }

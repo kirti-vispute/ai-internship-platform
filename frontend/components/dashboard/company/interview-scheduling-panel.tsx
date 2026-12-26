@@ -136,7 +136,7 @@ function platformInfo(item: ScheduledInterviewRecord): { label: string; classNam
   if (link.includes("teams.microsoft") || link.includes("teams.live")) {
     return { label: "Microsoft Teams", className: "bg-[color:color-mix(in_srgb,var(--ds-accent)_15%,transparent)] text-[var(--ds-accent)]" };
   }
-  return { label: "Platform room", className: "bg-[var(--ds-info-bg)] text-[var(--ds-info)]" };
+  return { label: "CareerSetu Room", className: "bg-[var(--ds-info-bg)] text-[var(--ds-info)]" };
 }
 
 const InterviewCard = memo(function InterviewCard({

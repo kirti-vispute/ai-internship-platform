@@ -20,6 +20,7 @@ router.post("/password/send-otp", otpSendLimiter, validate(requireEmail), authCo
 router.post("/password/reset", otpVerifyLimiter, validate(requirePasswordReset), authController.resetPasswordWithOtp);
 router.post("/company/signup", authLimiter, validate(requireCompanySignup), authController.companySignup);
 
+router.get("/options", authController.getAuthOptions);
 router.get("/demo-credentials/hr", authController.getHrDemoCredentials);
 
 router.post("/intern/login", authLimiter, authController.internLogin);

@@ -136,3 +136,25 @@ describe("IDOR protection on /api/applications/:id", () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe("GET /api/company/matched-candidates", () => {
+  test("returns every own posting's applicants and nothing of another company's", async () => {
+    const mine = await createCompanyWithProfile({ user: { email: "batch.company@test.com" } });
+    const other = await createCompanyWithProfile({ user: { email: "batch.other@test.com" } });
+    const apply = async (company, email) => {
+      const { profile: internProfile } = await createInternWithProfile({ user: { email } });
+      const internship = await createInternship(company.profile);
+      await createApplication({ internProfile, internship, companyProfile: company.profile });
+      return { internshipId: String(internship._id), internId: String(internProfile._id) };
+    };
+    const first = await apply(mine, "batch.one@test.com");
+    const second = await apply(mine, "batch.two@test.com");
+    await apply(other, "batch.three@test.com");
+
+    const res = await request(app).get("/api/company/matched-candidates").set(authHeader(mine.user));
+
+    expect(res.status).toBe(200);
+    const found = res.body.results.map((r) => [r.internshipId, r.matchedCandidates.map((c) => c.internProfile._id)]);
+    expect(found.sort()).toEqual([[first.internshipId, [first.internId]], [second.internshipId, [second.internId]]].sort());
+  });
+});

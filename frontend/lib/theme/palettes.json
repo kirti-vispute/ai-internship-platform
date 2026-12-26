@@ -1,5 +1,5 @@
 [
-  {"id": "navy", "label": "Navy & Copper", "emoji": "⚓", "primary": "#1D2D50", "secondary": "#4F6D8F", "neutral": "#F4F3EF", "surface": "#E3E1DA", "text": "#0E1422", "accent": "#A4532B", "lamp": "#D08A52", "whiteCards": true},
+  {"id": "navy", "label": "CareerSetu Indigo", "emoji": "💠", "primary": "#4F46E5", "secondary": "#7C3AED", "neutral": "#F7F8FC", "surface": "#E6E8F2", "text": "#0F1230", "accent": "#6D28D9", "lamp": "#8B5CF6", "gradientTo": "#7C3AED", "whiteCards": true},
   {"id": "burgundy", "label": "Burgundy Wine", "emoji": "🍷", "primary": "#5A1830", "neutral": "#F5F3F2", "surface": "#E6E1DF", "text": "#1B0F13", "accent": "#8C6335", "lamp": "#C9A27A", "whiteCards": true},
   {"id": "ocean", "label": "Ocean Blue", "emoji": "🌊", "primary": "#0274BD", "neutral": "#F2F5F9", "surface": "#D3DEEA", "text": "#000000", "accent": "#F57251"},
   {"id": "olive", "label": "Olive Green", "emoji": "🌿", "primary": "#445D48", "neutral": "#FDE5D4", "surface": "#D6CC99", "text": "#001524", "accent": "#5E3023"},

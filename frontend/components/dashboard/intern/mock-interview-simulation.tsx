@@ -38,9 +38,9 @@ type Sink = (frame: GazeFrame) => void;
 type Result = { answered: AnsweredQuestion[]; gaze: GazeReport | null };
 
 const STEPS = [
-  { title: "Camera on", text: "The face model loads in your browser." },
+  { title: "Camera on", text: "Face and phone detection load in your browser." },
   { title: "Calibrate", text: "Look at five dots so it learns where your screen is. About ten seconds." },
-  { title: "Interview", text: `Answer ${QUESTIONS_PER_SESSION} questions by voice or text while your eyes are tracked.` }
+  { title: "Interview", text: `Answer ${QUESTIONS_PER_SESSION} questions. Looking away, phones and tab switches raise warnings.` }
 ];
 
 const CAMERA_PROBLEM = {
@@ -65,6 +65,7 @@ export function MockInterviewSimulation() {
   const [fromResume, setFromResume] = useState<string | null>(null);
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [faces, setFaces] = useState(0);
+  const [phoneInView, setPhoneInView] = useState<boolean>();
   const [session, setSession] = useState<GazeSession | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const roleTouched = useRef(false);
@@ -88,13 +89,16 @@ export function MockInterviewSimulation() {
     };
   }, []);
 
-  // Children take over the frame stream while they are mounted; setup only needs the face count.
+  // Children take over the frame stream while they are mounted; setup only needs what the camera check shows.
   const registerSink = useCallback((sink: Sink | null) => {
     sinkRef.current = sink;
   }, []);
   useEffect(() => {
     if (phase !== "setup") return;
-    registerSink((frame) => setFaces(frame.faces));
+    registerSink((frame) => {
+      setFaces(frame.faces);
+      setPhoneInView(frame.phone);
+    });
     return () => registerSink(null);
   }, [phase, registerSink]);
 
@@ -124,6 +128,7 @@ export function MockInterviewSimulation() {
     setResult(null);
     setSession(null);
     setFaces(0);
+    setPhoneInView(undefined);
     setPhase("setup");
   };
 
@@ -153,10 +158,10 @@ export function MockInterviewSimulation() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
         <section className="rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)] p-5 sm:p-6" aria-labelledby="mock-interview-heading">
           <h2 id="mock-interview-heading" className="text-xl font-bold tracking-tight text-[var(--ds-text)] sm:text-2xl">
-            Interview with eye-movement proctoring
+            Interview with eye and phone proctoring
           </h2>
           <p className="mt-2 max-w-xl text-sm text-[var(--ds-muted)]">
-            Questions written for the role you pick, with a webcam that watches where you look the way a proctored online interview does.
+            Questions written for the role you pick, with a webcam that watches where you look and whether a phone appears, the way a proctored online interview does.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge icon={Target}>{QUESTIONS_PER_SESSION} questions</Badge>
@@ -254,7 +259,7 @@ export function MockInterviewSimulation() {
           <p className="mt-5 flex gap-2 text-xs text-[var(--ds-muted)]">
             <AppIcon icon={ShieldCheck} size="sm" className="mt-px !text-[var(--ds-success)]" />
             <span>
-              The face model runs inside your browser. Video is never uploaded or saved, and the results stay on this page. Answer feedback
+              The face and phone models run inside your browser. Video is never uploaded or saved, and the results stay on this page. Answer feedback
               is a keyword check against what a strong answer usually covers.
             </span>
           </p>
@@ -288,6 +293,7 @@ export function MockInterviewSimulation() {
           <ul className="mt-3 space-y-1.5">
             <ChecklistItem done={running}>Camera on</ChecklistItem>
             <ChecklistItem done={running && faces === 1}>Exactly one face in view</ChecklistItem>
+            {running && phoneInView !== undefined ? <ChecklistItem done={!phoneInView}>No phone in view</ChecklistItem> : null}
           </ul>
           {running ? (
             <p role="status" className="mt-2 text-xs text-[var(--ds-muted)]">

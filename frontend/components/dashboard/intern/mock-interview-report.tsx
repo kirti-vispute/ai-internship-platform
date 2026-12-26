@@ -14,7 +14,11 @@ const FLAG_TEXT: Record<string, string> = {
   looking_away_often: "You looked away from the screen for a large share of the interview.",
   long_look_away: "At least one look-away lasted 8 seconds or more.",
   face_not_visible: "Your face was out of the camera view for a noticeable part of the interview.",
-  multiple_faces: "A second face appeared in the camera view."
+  multiple_faces: "A second face appeared in the camera view.",
+  phone_detected: "A phone was visible in the camera.",
+  left_tab: "You left the interview tab.",
+  looking_down: "You looked down more than once, which usually means reading from a phone or notes.",
+  repeated_glances: "You kept glancing the same way, which usually means checking something off the screen."
 };
 
 const RISK_COLOR = { Low: "var(--ds-success)", Medium: "var(--ds-warning)", High: "var(--ds-danger)" } as const;
@@ -77,7 +81,12 @@ export function MockInterviewReport({ answered, gaze, type, role, onRetry }: Pro
   const score = averageAnswerScore(answered);
   const totalMs = answered.reduce((sum, item) => sum + item.seconds * 1000, 0);
   const revisit = [...new Set(answered.flatMap((item) => item.analysis.missed))].slice(0, 8);
-  const verdict = `${answerVerdict(score)} ${gaze ? EYE_VERDICT[gaze.riskLevel] : "Camera was off, so eye movement was not tracked."}`;
+  const proctorVerdict = !gaze
+    ? "Camera was off, so nothing was proctored."
+    : gaze.phoneEvents
+      ? "A phone showed up on camera, which a proctor would flag."
+      : EYE_VERDICT[gaze.riskLevel];
+  const verdict = `${answerVerdict(score)} ${proctorVerdict}`;
 
   return (
     <div ref={topRef} className="scroll-mt-24 space-y-5">
@@ -89,7 +98,7 @@ export function MockInterviewReport({ answered, gaze, type, role, onRetry }: Pro
               Interview complete
             </h2>
             <p className="mt-1 text-sm text-[var(--ds-muted)]">
-              {typeLabel(type)} · {roleName(role) ?? "Any role"} · {answered.length} questions · {mmss(totalMs)}
+              {typeLabel(type)} · {roleName(role) ?? "Any role"} · {answered.length} question{answered.length === 1 ? "" : "s"} · {mmss(totalMs)}
             </p>
             <p className="mt-2 text-sm text-[var(--ds-text-secondary)]">{verdict}</p>
           </div>
@@ -107,7 +116,7 @@ export function MockInterviewReport({ answered, gaze, type, role, onRetry }: Pro
                 label="Proctor risk"
                 value={gaze.riskLevel}
                 color={RISK_COLOR[gaze.riskLevel]}
-                hint={`${gaze.awayEvents} sustained look-away${gaze.awayEvents === 1 ? "" : "s"}, longest ${mmss(gaze.longestAwayMs)}.`}
+                hint={`${gaze.violations} warning${gaze.violations === 1 ? "" : "s"}, ${gaze.longestAwayMs ? `longest look-away ${mmss(gaze.longestAwayMs)}` : "no long look-aways"}.`}
               />
             </>
           ) : null}
@@ -119,10 +128,11 @@ export function MockInterviewReport({ answered, gaze, type, role, onRetry }: Pro
       {gaze ? (
         <section aria-labelledby="gaze-heading" className="rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)] p-5">
           <h3 id="gaze-heading" className="text-base font-semibold text-[var(--ds-text)]">
-            Eye movement
+            Proctoring
           </h3>
           <p className="mt-1 text-sm text-[var(--ds-muted)]">
-            A look-away only counts once it lasts 1.5 seconds, so thinking glances do not hurt you. Green is eyes on screen.
+            A look-away counts once it lasts 1.5 seconds, or when quick glances keep going the same way. Looking up to think is not counted. A phone in view or leaving this tab counts too.
+            Green is eyes on screen.
           </p>
           {gaze.flags.length ? (
             <ul className="mt-3 space-y-1.5 text-sm text-[var(--ds-text-secondary)]">
@@ -154,7 +164,15 @@ export function MockInterviewReport({ answered, gaze, type, role, onRetry }: Pro
                   {segment.events.length ? (
                     <p className="mt-1 text-xs text-[var(--ds-muted)]">
                       {segment.events
-                        .map((event) => `${GAZE_STATE_UI[event.state].label.toLowerCase()} for ${mmss(event.durationMs)} at ${mmss(event.atMs)}`)
+                        .map((event) => {
+                          const what =
+                            event.cause === "down"
+                              ? "looking down"
+                              : event.cause === "glances"
+                                ? "repeated glances away"
+                                : GAZE_STATE_UI[event.state].label.toLowerCase();
+                          return `${what} for ${mmss(event.durationMs)} at ${mmss(event.atMs)}`;
+                        })
                         .join(" · ")}
                     </p>
                   ) : null}

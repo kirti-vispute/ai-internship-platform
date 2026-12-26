@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, type ReactNode } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 type Props = { children: ReactNode };
@@ -10,6 +11,8 @@ export class DashboardErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false };
 
   static getDerivedStateFromError(error: Error): State {
+    // notFound() and redirect() are thrown too; they belong to Next's own boundaries, not this one.
+    unstable_rethrow(error);
     return { hasError: true, message: error.message };
   }
 

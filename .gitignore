@@ -7,6 +7,7 @@ backend/node_modules/
 .next/
 out/
 frontend/.next/
+.next-dev/
 backend/uploads/
 backend/src/modules/uploads/certificates/
 backend/src/modules/uploads/company-logos/
@@ -38,3 +39,6 @@ Thumbs.db
 
 # Python cache
 backend/scorer/__pycache__/
+
+# Local development database
+backend/.localdb/

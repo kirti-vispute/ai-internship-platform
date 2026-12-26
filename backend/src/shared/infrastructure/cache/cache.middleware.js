@@ -1,9 +1,7 @@
-// Optional Express response-caching middleware factory.
+// Express response-caching middleware.
 //
-// Provided as reusable infrastructure only — it is intentionally NOT mounted on
-// any route yet. Business modules can opt in later, e.g.:
-//
-//   router.get("/jobs", cacheResponse({ ttl: 60 }), listJobs);
+// Mount cacheResponse after auth and permission checks, so those still run on
+// every request. cacheDashboard is the ready-made one for per-user dashboards.
 //
 // Only successful (2xx) GET responses are cached. If the cache is unavailable the
 // middleware is a transparent pass-through.
@@ -50,4 +48,26 @@ function cacheResponse(options = {}) {
   };
 }
 
-module.exports = { cacheResponse };
+// Part of every dashboard key and changed by every write, so a cached answer is
+// never older than the last change made through this API. Writes made elsewhere
+// (sockets, scripts) and by other API instances show within the TTL.
+const boot = Date.now().toString(36);
+let writes = 0;
+
+function invalidateOnWrite(req, res, next) {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    writes += 1;
+    // Again when it finishes: a read that ran during the write may have cached old data.
+    res.once("close", () => {
+      writes += 1;
+    });
+  }
+  next();
+}
+
+const cacheDashboard = cacheResponse({
+  ttl: 60,
+  keyBuilder: (req) => `http:${boot}.${writes}:${req.user._id}:${req.originalUrl}`
+});
+
+module.exports = { cacheResponse, cacheDashboard, invalidateOnWrite };

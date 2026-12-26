@@ -1,6 +1,7 @@
 const InternProfile = require("../../../models/InternProfile");
 const JobAgentPreference = require("../models/JobAgentPreference");
 const JobAgentApplication = require("../models/JobAgentApplication");
+const JobChatMemory = require("../models/JobChatMemory");
 const asyncHandler = require("../../../shared/utils/asyncHandler");
 const AppError = require("../../../shared/utils/AppError");
 const { sendSuccess, sendPaginated } = require("../../../shared/utils/api-response");
@@ -9,6 +10,7 @@ const { getUnifiedJobFeed } = require("../services/job-feed.service");
 const { generateApplicationMaterials } = require("../services/application-assistant.service");
 const { buildShortlistBrief, analyzeJob } = require("../services/job-insight.service");
 const { getInternSkills } = require("../services/job-matching.service");
+const { fetchHiringPosts } = require("../providers/linkedin-posts.provider");
 const { computeSkillMatch } = require("../../../shared/utils/compute-skill-match");
 const { JOB_AGENT_STATUS } = require("../models/JobAgentApplication");
 const { WORK_MODES, EXPERIENCE_LEVELS } = require("../models/JobAgentPreference");
@@ -160,6 +162,46 @@ const getStatus = asyncHandler(async (req, res) => {
   });
 });
 
+const latestChatMemory = (userId) => JobChatMemory.findOne({ user: userId }).sort({ createdAt: -1 }).lean();
+
+const getChatMemory = asyncHandler(async (req, res) => {
+  const entries = await JobChatMemory.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(20).lean();
+  return sendSuccess(res, { data: { entries } });
+});
+
+const addChatMemory = asyncHandler(async (req, res) => {
+  // Quotes are dropped because these words are quoted inside the search query.
+  const clean = (value, max) => (typeof value === "string" ? value.replace(/"/g, "").trim().slice(0, max) : "");
+  const list = Array.isArray(req.body?.skills) ? req.body.skills : [];
+  const skills = [...new Set(list.map((skill) => clean(skill, 40)).filter(Boolean))].slice(0, 20);
+  const role = clean(req.body?.role, 60);
+  const location = clean(req.body?.location, 60);
+  if (!skills.length && !role) {
+    throw new AppError("Tell me at least one skill or a kind of work.", 400, null, { code: "EMPTY_CHAT_MEMORY" });
+  }
+  const entry = await JobChatMemory.create({ user: req.user._id, skills, role, location });
+  return sendSuccess(res, { statusCode: 201, message: "Saved.", data: { entry } });
+});
+
+const getHiringPosts = asyncHandler(async (req, res) => {
+  const profile = await requireInternProfile(req.user._id);
+  const [preference, memory] = await Promise.all([
+    JobAgentPreference.findOne({ user: req.user._id }).lean(),
+    latestChatMemory(req.user._id)
+  ]);
+  // What the intern told the chat wins over the profile; an empty place there means anywhere.
+  const result = await fetchHiringPosts({
+    skills: memory?.skills?.length ? memory.skills : getInternSkills(profile),
+    role: memory ? memory.role : preference?.desiredRoles?.[0],
+    location: memory ? memory.location : preference?.locations?.[0],
+    days: req.query.days,
+    ask: req.query.ask,
+    // A header, not the query string, so the key stays out of access logs.
+    userKey: String(req.get("x-search-api-key") || "").trim()
+  });
+  return sendSuccess(res, { data: result });
+});
+
 const getFeed = asyncHandler(async (req, res) => {
   const profile = await requireInternProfile(req.user._id);
   const preference = await JobAgentPreference.findOne({ user: req.user._id }).lean();
@@ -182,7 +224,9 @@ const getFeed = asyncHandler(async (req, res) => {
     category: req.query.category,
     skills: typeof req.query.skills === "string" ? req.query.skills.split(",").map((s) => s.trim()).filter(Boolean) : undefined,
     minSalary: parsedMinSalary,
-    entryLevelOnly: req.query.entryLevelOnly === "true"
+    entryLevelOnly: req.query.entryLevelOnly === "true",
+    // Posted within this many days; 0 or anything else means any time.
+    days: Number(req.query.days) > 0 ? Number(req.query.days) : 0
   };
 
   const { jobs, total } = await getUnifiedJobFeed({ internProfile: profile, preference, filters, page, limit });
@@ -381,6 +425,9 @@ module.exports = {
   getStatus,
   getFeed,
   getProviderHealth,
+  getChatMemory,
+  addChatMemory,
+  getHiringPosts,
   getShortlistBrief,
   getJobAnalysis,
   listApplications,

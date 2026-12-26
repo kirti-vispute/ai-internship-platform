@@ -148,10 +148,10 @@ export default function JobAgentTrackerPage() {
       : null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--ds-text)]">Tracker</h1>
+          <h1 className="ds-h1">Tracker</h1>
           <p className="mt-1.5 text-sm text-[var(--ds-muted)]">Jobs you saved or applied to.</p>
         </div>
         <Link href="/dashboard/intern/job-agent" className="text-sm font-semibold text-[var(--ds-text-secondary)] underline-offset-4 hover:text-[var(--ds-text)] hover:underline">

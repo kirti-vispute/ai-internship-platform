@@ -154,6 +154,7 @@ export function ThemeSettingsPanel() {
           <h2 className="ds-h3 text-[var(--ds-text)]">Theme</h2>
           <p className="mt-1 text-sm text-[var(--ds-muted)]">
             Pick a color theme and an appearance mode. Changes apply instantly across the whole platform.
+            {appearance === "dark" ? " Color themes show in light mode; dark mode uses one shared look." : null}
           </p>
         </div>
         <AppearanceToggle appearance={appearance} onChange={setAppearance} />

@@ -23,6 +23,7 @@ import {
   peekSavedInternships,
   unsaveInternship
 } from "@/lib/intern-portal";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 
 export default function SavedInternshipsPage() {
   const [profile, setProfile] = useState<InternProfile | null>(null);
@@ -65,7 +66,9 @@ export default function SavedInternshipsPage() {
 
   return (
     <>
-      <SectionPanel title="Saved Internships">
+      <div className="dashboard-stack">
+      <DashboardPageHeader title="Saved Internships" subtitle="Roles you kept for later." />
+      <SectionPanel title="Saved Internships" hideTitle>
           {shouldBlockPageContent(saved) && loading && <SkeletonList rows={3} />}
           {error && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-danger)_40%,transparent)] bg-[var(--ds-danger-bg)] px-4 py-3 text-sm text-[var(--ds-danger)]">{error}</div>}
           {!error && applySuccess && <div className="rounded-xl border border-[color:color-mix(in_srgb,var(--ds-success)_40%,transparent)] bg-[var(--ds-success-bg)] px-4 py-3 text-sm text-[var(--ds-success)]">{applySuccess}</div>}
@@ -128,6 +131,7 @@ export default function SavedInternshipsPage() {
             </div>
           )}
         </SectionPanel>
+      </div>
         {selectedInternship && (
           <InternApplicationModal
             internship={selectedInternship}

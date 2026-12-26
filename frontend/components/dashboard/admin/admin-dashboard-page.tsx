@@ -14,6 +14,8 @@ import { Skeleton, SkeletonTable } from "@/components/ui/skeleton";
 import { Avatar } from "@/components/ui/avatar";
 import { Modal } from "@/components/ui/modal";
 import { SummaryStatCard } from "@/components/dashboard/shared/summary-stat-card";
+import { DashboardStage } from "@/components/dashboard/shared/dashboard-stage";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 import { RoleDashboardGuard } from "@/components/ui/role-dashboard-guard";
 import { ErrorState as SharedErrorState, classifyErrorMessage } from "@/components/errors/error-state";
 import { ADMIN_PERMISSIONS, canAccessAdminView, hasAdminPermission } from "@/constants/admin-permissions";
@@ -508,28 +510,29 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
   const userTotalPages = Math.max(1, Math.ceil(userTotal / 50));
   const logsTotalPages = Math.max(1, Math.ceil(logsTotal / 30));
 
+  const headerActions = (
+    <>
+      {view === "overview" ? (
+        <ReportDownloadButton reportKey="platform-statistics" label="Download Platform Statistics PDF" />
+      ) : null}
+      {view === "certification-review" ? null : (
+        <Button size="sm" variant="secondary" onClick={() => loadData(true)} disabled={loading}>
+          Refresh
+        </Button>
+      )}
+    </>
+  );
+
   if (!canAccessAdminView(view, permissions)) {
     return null;
   }
 
   return (
     <AdminShell welcomeName={welcomeName} adminRole={adminRole} permissions={permissions} onLogout={handleLogout}>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-[var(--ds-text)]">{meta.title}</h1>
-          <p className="mt-1 text-sm text-[var(--ds-muted)]">{meta.subtitle}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {view === "overview" ? (
-            <ReportDownloadButton reportKey="platform-statistics" label="Download Platform Statistics PDF" />
-          ) : null}
-          {view === "certification-review" ? null : (
-            <Button size="sm" variant="secondary" onClick={() => loadData(true)} disabled={loading}>
-              Refresh
-            </Button>
-          )}
-        </div>
-      </div>
+      {/* The loaded overview carries its title and actions inside its top section. */}
+      {view === "overview" && !loading ? null : (
+        <DashboardPageHeader className="mb-5" title={meta.title} subtitle={meta.subtitle} actions={headerActions} />
+      )}
 
       {error && (
         <div className="mb-5">
@@ -538,7 +541,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
       )}
 
       {view === "overview" && (
-        <div className="space-y-5">
+        <div className="dash-page space-y-5">
           {loading ? (
             <div role="status" aria-live="polite" aria-label="Loading platform statistics" className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -559,24 +562,33 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <SummaryStatCard title="Total Students" value={stats.totalStudents} icon={GraduationCap} />
-                <SummaryStatCard title="Total Companies" value={stats.totalCompanies} icon={Building2} />
-                <SummaryStatCard title="Active Internships" value={stats.activeInternships} icon={ClipboardList} />
-                <SummaryStatCard title="Interviews" value={stats.activeInterviews} icon={Calendar} />
-                <SummaryStatCard title="Offers" value={stats.totalHires} icon={UserCheck} />
-                <SummaryStatCard title="Pending Verifications" value={stats.pending} icon={Building2} />
-                <SummaryStatCard title="Reports" value={stats.openReports} hint={`${reports.length} total reports`} icon={Flag} />
-              </div>
+              <DashboardStage
+                focal={{
+                  label: "Companies reviewed",
+                  value: companies.length ? Math.round(((companies.length - stats.pending) / companies.length) * 100) : 100,
+                  suffix: "%"
+                }}
+                groups={[
+                  {
+                    stats: [
+                      { label: "Total Students", value: stats.totalStudents },
+                      { label: "Total Companies", value: stats.totalCompanies },
+                      { label: "Active Internships", value: stats.activeInternships },
+                      { label: "Interviews", value: stats.activeInterviews },
+                      { label: "Offers", value: stats.totalHires },
+                      { label: "Pending Verifications", value: stats.pending },
+                      { label: "Reports", value: stats.openReports, hint: `${reports.length} total reports` }
+                    ]
+                  }
+                ]}
+              >
+                <h1>{meta.title}</h1>
+                <p>{meta.subtitle}</p>
+                <div className="stage__actions">{headerActions}</div>
+              </DashboardStage>
 
-              <div className="mt-5">
-                <AdminGrowthCharts users={users} companies={companies} internships={internships} />
-              </div>
-
-              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <AdminRecentActivityPanel logs={logs} />
-
-                <div className="space-y-4">
+              {/* What needs an admin comes before the trends. */}
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <Card title="Pending Verification" subtitle="Companies awaiting approval">
                     {pendingCompanies.length === 0 ? (
                       <EmptyState title="No pending companies" hint="All companies have been reviewed." presetKey="companies" />
@@ -623,7 +635,10 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                     )}
                   </Card>
                 </div>
-              </div>
+
+              <AdminGrowthCharts users={users} companies={companies} internships={internships} />
+
+              <AdminRecentActivityPanel logs={logs} />
             </>
           )}
         </div>
@@ -718,7 +733,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                 </div>
               )}
 
-              <Table className="min-w-[760px] [&_td]:!px-2.5 [&_td]:!py-2 [&_th]:!px-2.5">
+              <Table className="min-w-[760px] [&_td]:!px-2 [&_td]:!py-2 [&_th]:!px-2">
                 <TableHead>
                   {canUpdateUsers && (
                     <TableCell as="th" className="w-10">
@@ -752,7 +767,10 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                           />
                         </TableCell>
                       )}
-                      <TableCell className="font-medium text-[var(--ds-text)]">{user.email}</TableCell>
+                      <TableCell className="font-medium text-[var(--ds-text)]">
+                        {/* Long addresses truncate so the actions stay on screen on laptop widths. */}
+                        <span className="block max-w-[10rem] truncate min-[1366px]:max-w-[14rem] 2xl:max-w-none" title={user.email}>{user.email}</span>
+                      </TableCell>
                       <TableCell>
                         <StatusBadge status={user.role} />
                       </TableCell>
@@ -765,7 +783,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                               disabled={busyId === user._id}
                               onChange={(event) => handleAdminRoleChange(user, event.target.value as AdminRole)}
                               className="h-8 py-1 text-xs"
-                              wrapperClassName="w-36"
+                              wrapperClassName="w-40"
                             >
                               <option value="super_admin">Super Admin</option>
                               <option value="verification_admin">Verification Admin</option>
@@ -782,7 +800,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                       <TableCell className="text-[var(--ds-text-secondary)]">
                         {user.isActive === false ? "Inactive" : "Active"}
                       </TableCell>
-                      <TableCell className="text-[var(--ds-muted)]">{formatDate(user.createdAt)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-[var(--ds-muted)]">{formatDate(user.createdAt)}</TableCell>
                       <TableCell>
                         <div className="grid w-max grid-cols-2 gap-1 whitespace-nowrap [&>*]:!justify-start [&>*]:!px-2">
                           <Button size="sm" variant="ghost" onClick={() => openUserDetail(user._id)}>
@@ -801,7 +819,8 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                             </>
                           )}
                           {canDeleteUsers && (
-                            <Button size="sm" variant="ghost" disabled={busyId === user._id} onClick={() => setConfirmAction({ type: "delete-user", user })}>
+                            // col-start-2 keeps this in the same spot on rows that have no "Toggle Role".
+                            <Button size="sm" variant="ghost" className="col-start-2 !text-[var(--ds-danger)]" disabled={busyId === user._id} onClick={() => setConfirmAction({ type: "delete-user", user })}>
                               Soft Delete
                             </Button>
                           )}
@@ -1024,6 +1043,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
                           <Button
                             size="sm"
                             variant="ghost"
+                            className="!text-[var(--ds-danger)]"
                             onClick={() => setConfirmAction({ type: "remove-internship", internship })}
                           >
                             Remove
@@ -1223,7 +1243,8 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
               </div>
               <div className="rounded-xl border border-[var(--ds-border)] p-3">
                 <p className="text-xs uppercase tracking-wide text-[var(--ds-muted)]">Open Reports</p>
-                <p className="mt-1 text-2xl font-black text-[var(--ds-text)]">{stats.openReports}</p>
+                {/* This view does not load the report list, so use the count from the metrics call. */}
+                <p className="mt-1 text-2xl font-black text-[var(--ds-text)]">{metrics?.reportsOverview ?? stats.openReports}</p>
               </div>
             </div>
           </Card>
@@ -1244,7 +1265,7 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
               ))}
               {logs.slice(0, 8).map((log) => (
                 <li key={`log-${log._id}`} className="py-2.5">
-                  <p className="text-sm font-semibold text-[var(--ds-text)]">{(log.action || "").replace(/_/g, " ")}</p>
+                  <p className="text-sm font-semibold capitalize text-[var(--ds-text)]">{(log.action || "").replace(/_/g, " ")}</p>
                   <p className="text-xs text-[var(--ds-muted)]">{log.actorUser?.email || log.actorRole || "system"}</p>
                 </li>
               ))}
@@ -1273,16 +1294,12 @@ function AdminDashboardInner({ view }: { view: AdminDashboardView }) {
               <p className="mt-1 text-xs text-[var(--ds-muted)]">{permissions.length} permissions assigned</p>
             </div>
             <div className="rounded-xl border border-[var(--ds-border)] p-3">
-              <p className="text-sm font-semibold text-[var(--ds-text)]">Admin MFA Policy</p>
-              <p className="text-xs text-[var(--ds-muted)]">Admin login is protected with mandatory OTP verification.</p>
+              <p className="text-sm font-semibold text-[var(--ds-text)]">Admin Sign-in</p>
+              <p className="text-xs text-[var(--ds-muted)]">Email and password only. No one-time code is asked.</p>
             </div>
             <div className="rounded-xl border border-[var(--ds-border)] p-3">
               <p className="text-sm font-semibold text-[var(--ds-text)]">Session Security</p>
               <p className="text-xs text-[var(--ds-muted)]">Access tokens auto-refresh and sessions are cookie backed.</p>
-            </div>
-            <div className="rounded-xl border border-[var(--ds-border)] p-3">
-              <p className="text-sm font-semibold text-[var(--ds-text)]">Default Admin Credentials (dev seed)</p>
-              <p className="text-xs text-[var(--ds-muted)]">admin@internai.com / Admin@123</p>
             </div>
           </div>
         </Card>

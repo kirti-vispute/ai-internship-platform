@@ -33,6 +33,7 @@ import {
 } from "@/lib/recommendation-filters";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
 import { SkeletonPage } from "@/components/ui/skeleton";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 
 export default function RecommendedInternshipsPage() {
   const [profile, setProfile] = useState<InternProfile | null>(null);
@@ -161,11 +162,14 @@ export default function RecommendedInternshipsPage() {
 
   return (
     <>
+      <div className="dashboard-stack">
+      <DashboardPageHeader title="Recommended Internships" subtitle="Roles matched to the skills in your resume." />
       {loading ? (
         <SkeletonPage />
       ) : (
         <SectionPanel
           title="Recommended Internships"
+          hideTitle
         >
           {error && <p className="text-sm text-[var(--ds-danger)]">{error}</p>}
           {applyError && !error && <p className="text-sm text-[var(--ds-danger)]">{applyError}</p>}
@@ -273,6 +277,7 @@ export default function RecommendedInternshipsPage() {
           )}
         </SectionPanel>
       )}
+      </div>
       {selectedInternship && (
         <InternApplicationModal
           internship={selectedInternship}

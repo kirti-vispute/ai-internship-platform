@@ -804,34 +804,31 @@ export async function downloadApplicantResumesZip(options: { internshipId?: stri
   return { filename };
 }
 
-export async function fetchMatchedCandidatesForInternship(internship: CompanyInternship, force = false) {
-  return withCache(`company:matched:${internship._id}`, force, async () => {
-    const response = await apiRequest<{
-      matchedCandidates: Array<{
-        internProfile?: CompanyMatchedCandidate["internProfile"];
-        score: number;
-        skillGap?: CompanyMatchedCandidate["skillGap"];
-      }>;
-    }>(`/api/company/internships/${internship._id}/matched-candidates`);
-
-    return (response.matchedCandidates || []).map((candidate) => ({
-      internshipId: internship._id,
-      internshipRole: internship.role,
-      internshipLocation: internship.location,
-      score: candidate.score,
-      skillGap: candidate.skillGap,
-      internProfile: candidate.internProfile
-    })) as CompanyMatchedCandidate[];
-  });
-}
-
 export async function fetchCompanyMatchedCandidates(force = false) {
   return withCache("company:matched-all", force, async () => {
     const internships = await fetchCompanyInternships(force);
     if (!internships.length) return [] as CompanyMatchedCandidate[];
 
-    const all = await Promise.all(internships.map((internship) => fetchMatchedCandidatesForInternship(internship, force)));
-    return all.flat().sort((a, b) => b.score - a.score);
+    const response = await apiRequest<{
+      results: Array<{
+        internshipId: string;
+        matchedCandidates: Array<Pick<CompanyMatchedCandidate, "internProfile" | "score" | "skillGap">>;
+      }>;
+    }>("/api/company/matched-candidates");
+    const byId = new Map(internships.map((internship) => [internship._id, internship]));
+
+    return (response.results || [])
+      .flatMap(({ internshipId, matchedCandidates }) =>
+        matchedCandidates.map((candidate) => ({
+          internshipId,
+          internshipRole: byId.get(internshipId)?.role,
+          internshipLocation: byId.get(internshipId)?.location,
+          score: candidate.score,
+          skillGap: candidate.skillGap,
+          internProfile: candidate.internProfile
+        }))
+      )
+      .sort((a, b) => b.score - a.score) as CompanyMatchedCandidate[];
   });
 }
 

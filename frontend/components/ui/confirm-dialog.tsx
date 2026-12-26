@@ -101,11 +101,7 @@ export function ConfirmDialog({
                 size="sm"
                 disabled={busy}
                 onClick={onConfirm}
-                className={
-                  tone === "danger"
-                    ? "bg-[var(--ds-danger)] shadow-none hover:brightness-110"
-                    : undefined
-                }
+                variant={tone === "danger" ? "danger" : "primary"}
               >
                 {busy ? "Working…" : confirmLabel}
               </Button>

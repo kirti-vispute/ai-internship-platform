@@ -59,6 +59,7 @@ export function ScheduledInterviewsPanel({
       <SectionPanel
         title="Scheduled Interviews"
         titleIcon={CalendarDays}
+        hideTitle={!compact}
       >
         {compact ? (
           <div className="mb-3 flex justify-end">

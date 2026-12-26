@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { motion } from "framer-motion";
 import {
   Award,
@@ -35,80 +35,15 @@ const cardBase = "rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surf
 
 /* ============================== 1. Career Readiness ============================== */
 
-type ReadinessTier = "Beginner" | "Intermediate" | "Placement Ready" | "Excellent";
-
-const READINESS_TIERS: Array<{ key: ReadinessTier; min: number; colorVar: string }> = [
-  { key: "Beginner", min: 0, colorVar: "var(--ds-danger)" },
-  { key: "Intermediate", min: 50, colorVar: "var(--ds-warning)" },
-  { key: "Placement Ready", min: 75, colorVar: "var(--ds-info)" },
-  { key: "Excellent", min: 90, colorVar: "var(--ds-success)" }
+export const READINESS_TIERS = [
+  { tier: "Beginner", min: 0, colorVar: "var(--ds-danger)" },
+  { tier: "Intermediate", min: 50, colorVar: "var(--ds-warning)" },
+  { tier: "Placement Ready", min: 75, colorVar: "var(--ds-info)" },
+  { tier: "Excellent", min: 90, colorVar: "var(--ds-success)" }
 ];
 
-function getReadinessTier(score: number): { tier: ReadinessTier; colorVar: string } {
-  let current = READINESS_TIERS[0];
-  for (const tier of READINESS_TIERS) {
-    if (score >= tier.min) current = tier;
-  }
-  return { tier: current.key, colorVar: current.colorVar };
-}
-
-export function CareerReadinessSection({
-  readiness,
-  analysis,
-  profile,
-  loading
-}: {
-  readiness: Readiness;
-  analysis?: ResumeAnalysis | null;
-  profile: InternProfile | null;
-  loading?: boolean;
-}) {
-  if (loading) return <Skeleton className="h-48 w-full rounded-2xl" />;
-
-  const { tier, colorVar } = getReadinessTier(readiness.score);
-  const resumeScore = Math.round(analysis?.overallScore ?? profile?.resume?.score ?? 0);
-  const atsScore = Math.round(analysis?.categoryScores?.ats ?? analysis?.compositeScores?.ats ?? 0);
-  const roleMatch = Math.round(
-    analysis?.skillIntelligence?.careerMatch?.matchPercent ?? analysis?.skillIntelligence?.overview?.matchPercent ?? 0
-  );
-
-  return (
-    <ScrollReveal variant="fade-up" distance={12} once>
-      <div className={cn(cardBase, "p-5")}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ds-muted)]">Career Readiness</p>
-            <h3 className="mt-1 text-xl font-bold tracking-tight" style={{ color: colorVar }}>
-              {tier}
-            </h3>
-          </div>
-          <span className="shrink-0 text-2xl font-black tabular-nums text-[var(--ds-text)]">{readiness.score}</span>
-        </div>
-
-        <div className="relative mt-5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--ds-surface-raised)]">
-          <div
-            className="h-full rounded-full transition-all duration-700 ease-out"
-            style={{ width: `${Math.max(2, Math.min(100, readiness.score))}%`, background: colorVar }}
-          />
-        </div>
-
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          <div className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised)] px-3 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--ds-muted)]">Resume Score</p>
-            <p className="mt-0.5 text-lg font-bold tabular-nums text-[var(--ds-text)]">{resumeScore}<span className="text-xs font-medium text-[var(--ds-muted)]">/100</span></p>
-          </div>
-          <div className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised)] px-3 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--ds-muted)]">ATS Score</p>
-            <p className="mt-0.5 text-lg font-bold tabular-nums text-[var(--ds-text)]">{atsScore}<span className="text-xs font-medium text-[var(--ds-muted)]">/100</span></p>
-          </div>
-          <div className="rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised)] px-3 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--ds-muted)]">Role Match</p>
-            <p className="mt-0.5 text-lg font-bold tabular-nums text-[var(--ds-text)]">{roleMatch}<span className="text-xs font-medium text-[var(--ds-muted)]">%</span></p>
-          </div>
-        </div>
-      </div>
-    </ScrollReveal>
-  );
+export function getReadinessTier(score: number) {
+  return [...READINESS_TIERS].reverse().find((item) => score >= item.min) ?? READINESS_TIERS[0];
 }
 
 /* ============================== 2. Today's Focus ============================== */
@@ -176,23 +111,21 @@ export function TodaysFocusSection({
 
   return (
     <ScrollReveal variant="fade-up" distance={12} delayMs={60} once>
-      <div className={cn(cardBase, "p-5")}>
-        <div className="mb-4 flex items-center gap-2">
+      <div>
+        <div className="mb-3 flex items-center gap-2">
           <AppIcon icon={Target} size="sm" className="text-[var(--ds-primary-text)]" />
           <h3 className="text-sm font-semibold text-[var(--ds-text)]">Today&apos;s Focus</h3>
         </div>
-        <ul className="space-y-2">
+        <ul className="intern-steps">
           {items.map((item, idx) => (
-            <li key={item.label}>
+            <li key={item.label} style={{ "--i": idx } as CSSProperties}>
               <a
                 href={item.href}
-                className="flex items-center gap-3 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised)] px-4 py-3 text-sm transition-colors hover:border-[var(--ds-border-strong)] hover:bg-[var(--ds-hover)]"
+                className="group"
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_srgb,var(--ds-primary)_10%,transparent)] text-xs font-bold text-[var(--ds-primary-text)]">
-                  {idx + 1}
-                </span>
-                <span className="min-w-0 flex-1 font-medium text-[var(--ds-text)]">{item.label}</span>
-                <AppIcon icon={ChevronRight} size="xs" className="shrink-0" />
+                <b aria-hidden>{String(idx + 1).padStart(2, "0")}</b>
+                <p>{item.label}</p>
+                <AppIcon icon={ChevronRight} size="xs" className="shrink-0 transition-transform group-hover:translate-x-1" />
               </a>
             </li>
           ))}

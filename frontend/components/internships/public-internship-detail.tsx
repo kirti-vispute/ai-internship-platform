@@ -75,9 +75,9 @@ export function PublicInternshipDetail({ internshipId }: Props) {
 
   if (loading) {
     return (
-      <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--ds-bg)] text-[var(--ds-text)] focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-[var(--ds-bg)] text-[var(--ds-text)] focus:outline-none">
         <Navbar />
-        <div className="container-shell max-w-3xl space-y-4 py-12">
+        <div className="container-shell flex-1 max-w-3xl space-y-4 py-12">
           <Skeleton className="h-8 w-2/3 rounded-lg" />
           <Skeleton className="h-40 w-full rounded-2xl" />
         </div>
@@ -88,9 +88,9 @@ export function PublicInternshipDetail({ internshipId }: Props) {
 
   if (error || !internship) {
     return (
-      <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--ds-bg)] text-[var(--ds-text)] focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-[var(--ds-bg)] text-[var(--ds-text)] focus:outline-none">
         <Navbar />
-        <div className="container-shell max-w-3xl py-16 text-center">
+        <div className="container-shell flex-1 max-w-3xl py-16 text-center">
           <p className="text-lg font-semibold">Internship not available</p>
           <p className="mt-2 text-sm text-[var(--ds-muted)]">{error || "This listing may have been closed or removed."}</p>
           <Link href="/internships" className="mt-6 inline-block text-sm font-semibold text-[var(--ds-primary)] underline">
@@ -105,10 +105,10 @@ export function PublicInternshipDetail({ internshipId }: Props) {
   const applyHref = buildAuthRedirectUrl("intern", `/internships/${internshipId}`);
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--ds-bg)] text-[var(--ds-text)] focus:outline-none">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-[var(--ds-bg)] text-[var(--ds-text)] focus:outline-none">
       <Navbar />
 
-      <div className="container-shell max-w-3xl py-12 sm:py-16">
+      <div className="container-shell flex-1 max-w-3xl py-12 sm:py-16">
         <Link href="/internships" className="text-sm font-semibold text-[var(--ds-muted)] hover:text-[var(--ds-primary)]">
           ← Back to internships
         </Link>

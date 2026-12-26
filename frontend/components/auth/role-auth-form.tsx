@@ -214,7 +214,8 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpSending, setOtpSending] = useState(false);
   const [otpVerifying, setOtpVerifying] = useState(false);
-  const [displayedOtp, setDisplayedOtp] = useState<string | null>(null);
+  // False only when the server has no mail set up; stays true if the check fails.
+  const [emailCodeRequired, setEmailCodeRequired] = useState(true);
   const {
     secondsLeft: otpResendSeconds,
     startCountdown: startOtpResendCountdown,
@@ -254,10 +255,22 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
   }, [role]);
 
   useEffect(() => {
+    if (role !== "intern") return;
+    let cancelled = false;
+    apiRequest<{ emailVerification: boolean }>("/api/auth/options")
+      .then((options) => {
+        if (!cancelled) setEmailCodeRequired(options.emailVerification);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [role]);
+
+  useEffect(() => {
     setOtp("");
     setOtpSent(false);
     setOtpVerified(false);
-    setDisplayedOtp(null);
     startOtpResendCountdown(0);
   }, [internData.email, startOtpResendCountdown]);
 
@@ -277,7 +290,6 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
         const response = await apiRequest<{
           message: string;
           retryAfterSeconds?: number;
-          otp?: string;
         }>("/api/auth/intern/send-otp", {
           method: "POST",
           body: JSON.stringify({
@@ -287,9 +299,8 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
         setOtpSent(true);
         setOtpVerified(false);
         setOtp("");
-        setDisplayedOtp(response.otp ?? null);
         startOtpResendCountdown(response.retryAfterSeconds ?? OTP_RESEND_DEFAULT_SECONDS);
-        const message = isResend ? "New OTP generated." : "OTP generated.";
+        const message = isResend ? "OTP resent to your email." : "OTP sent to your email.";
         setFeedback({ type: "success", message });
       } catch (error) {
         if (error instanceof ApiRequestError && error.details?.retryAfterSeconds) {
@@ -332,7 +343,6 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
           })
         });
         setOtpVerified(true);
-        setDisplayedOtp(null);
         setFeedback({
           type: "success",
           message: response.message || "Email verified. Complete signup now."
@@ -551,7 +561,7 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
         setFeedback(null);
 
         if (role === "intern") {
-          if (!otpVerified) {
+          if (emailCodeRequired && !otpVerified) {
             setFeedback({
               type: "error",
               message: "Please verify OTP before creating your account."
@@ -617,12 +627,12 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
         setIsLoading(false);
       }
     },
-    [companyData, internData, otpVerified, role, router, searchParams, validateCompanySignup, validateInternSignup]
+    [companyData, emailCodeRequired, internData, otpVerified, role, router, searchParams, validateCompanySignup, validateInternSignup]
   );
 
   return (
     <div>
-      <h1 className="text-balance text-[1.75rem] font-medium leading-tight tracking-[-0.03em] text-[var(--ds-text)] sm:text-[2rem]">
+      <h1 className="text-balance text-[1.75rem] font-bold leading-tight tracking-[-0.03em] text-[var(--ds-text)] sm:text-[2rem]">
         {roleTitle}
       </h1>
       <p className="mt-2 text-pretty text-[0.95rem] text-[var(--ds-text-secondary)]">{roleCopy}</p>
@@ -630,7 +640,7 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
         <span
           aria-hidden
           className={cn(
-            "auth-switch-thumb absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[var(--ds-primary)] shadow-md",
+            "auth-switch-thumb absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[linear-gradient(135deg,var(--ds-gradient-from),var(--ds-gradient-to))] shadow-md",
             mode === "login" && "translate-x-full"
           )}
         />
@@ -858,79 +868,76 @@ export function RoleAuthForm({ role }: { role: AuthRole }) {
                   }
                   error={errors.confirmPassword}
                 />
-                <div
-                  className={cn(
-                    "rounded-2xl bg-[var(--ds-surface-raised)] p-4 sm:col-span-2",
-                    !otpSent && "flex flex-wrap items-center justify-between gap-3"
-                  )}
-                >
-                  <p className={cn("text-sm font-medium text-[var(--ds-text)]", otpSent && "mb-3")}>Email Verification OTP</p>
-                  {!otpSent ? (
-                    <Button type="button" size="sm" disabled={otpSending} onClick={() => handleSendInternOtp(false)}>
-                      {otpSending ? (
-                        <span className="inline-flex items-center gap-2">
-                          <LoadingSpinner /> Sending OTP
-                        </span>
-                      ) : (
-                        "Send OTP"
-                      )}
-                    </Button>
-                  ) : (
-                    <div className="space-y-3">
-                      {displayedOtp && (
-                        <p className="rounded-lg bg-[var(--ds-surface-raised)] px-3 py-2 text-sm font-semibold tracking-widest text-[var(--ds-text)]">
-                          Your OTP: <span className="font-mono">{displayedOtp}</span>
-                        </p>
-                      )}
-                      <OTPInput
-                        value={otp}
-                        onChange={setOtp}
-                        disabled={otpVerified || otpVerifying}
-                        onComplete={(code) => {
-                          if (!otpVerified && !otpVerifying) {
-                            void handleVerifyInternOtp(code);
-                          }
-                        }}
-                      />
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
+                {emailCodeRequired && (
+                  <div
+                    className={cn(
+                      "rounded-2xl bg-[var(--ds-surface-raised)] p-4 sm:col-span-2",
+                      !otpSent && "flex flex-wrap items-center justify-between gap-3"
+                    )}
+                  >
+                    <p className={cn("text-sm font-medium text-[var(--ds-text)]", otpSent && "mb-3")}>Email Verification OTP</p>
+                    {!otpSent ? (
+                      <Button type="button" size="sm" disabled={otpSending} onClick={() => handleSendInternOtp(false)}>
+                        {otpSending ? (
+                          <span className="inline-flex items-center gap-2">
+                            <LoadingSpinner /> Sending OTP
+                          </span>
+                        ) : (
+                          "Send OTP"
+                        )}
+                      </Button>
+                    ) : (
+                      <div className="space-y-3">
+                        <OTPInput
+                          value={otp}
+                          onChange={setOtp}
                           disabled={otpVerified || otpVerifying}
-                          onClick={() => handleVerifyInternOtp()}
-                        >
-                          {otpVerifying ? (
-                            <span className="inline-flex items-center gap-2">
-                              <LoadingSpinner /> Verifying
-                            </span>
-                          ) : otpVerified ? (
-                            "OTP Verified"
-                          ) : (
-                            "Verify OTP"
-                          )}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          disabled={otpVerified || !canResendOtp || otpSending}
-                          onClick={() => handleSendInternOtp(true)}
-                        >
-                          {canResendOtp
-                            ? otpSending
-                              ? "Resending..."
-                              : "Resend OTP"
-                            : `Resend in ${otpResendSeconds}s`}
-                        </Button>
+                          onComplete={(code) => {
+                            if (!otpVerified && !otpVerifying) {
+                              void handleVerifyInternOtp(code);
+                            }
+                          }}
+                        />
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={otpVerified || otpVerifying}
+                            onClick={() => handleVerifyInternOtp()}
+                          >
+                            {otpVerifying ? (
+                              <span className="inline-flex items-center gap-2">
+                                <LoadingSpinner /> Verifying
+                              </span>
+                            ) : otpVerified ? (
+                              "OTP Verified"
+                            ) : (
+                              "Verify OTP"
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={otpVerified || !canResendOtp || otpSending}
+                            onClick={() => handleSendInternOtp(true)}
+                          >
+                            {canResendOtp
+                              ? otpSending
+                                ? "Resending..."
+                                : "Resend OTP"
+                              : `Resend in ${otpResendSeconds}s`}
+                          </Button>
+                        </div>
+                        {otpVerified && (
+                          <p className="text-xs font-medium text-[var(--ds-success)]">
+                            Email verified. You can create your account now.
+                          </p>
+                        )}
                       </div>
-                      {otpVerified && (
-                        <p className="text-xs font-medium text-[var(--ds-success)]">
-                          Email verified. You can create your account now.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="flex items-center justify-between text-sm">
                 <button

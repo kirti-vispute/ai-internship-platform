@@ -117,7 +117,7 @@ async function connect() {
       return client;
     } catch (error) {
       lastError = error && error.message ? error.message : String(error);
-      logger.warn(`[cache] Redis unavailable, continuing without cache: ${lastError}`);
+      logger.warn(`[cache] Redis unavailable, caching in this process instead: ${lastError}`);
       // Tear down the failed instance so its background reconnect loop doesn't
       // leak as an orphan (a later connect() call will retry cleanly).
       if (instance) {

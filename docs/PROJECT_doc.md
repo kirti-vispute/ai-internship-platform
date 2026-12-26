@@ -1490,7 +1490,7 @@ For the optional LLM paths, the defences are: constrained system prompts ("Retur
 - `shared/config/env.schema.js` documents every variable, grouped by concern.
 - `platform.config.js` is a single frozen object — the only place `process.env` is read for configuration, so there is one audit point.
 - Startup fails loudly on missing critical variables; a missing `CLIENT_URL` in production logs an explicit CORS warning.
-- OTP and email-verification codes/tokens are never included in any API response, in any environment — they are delivered only via email (Gmail SMTP). A misconfigured mailer fails the request with a clear error instead of echoing the code.
+- OTP and email-verification codes/tokens are never included in any API response — they are delivered only via email (Gmail SMTP). A misconfigured mailer fails the request with a clear error instead of echoing the code. One exception: with no mailer configured and `NODE_ENV=development`, the password reset code is returned so reset can be tried locally.
 
 ## 9.12 Security scorecard
 

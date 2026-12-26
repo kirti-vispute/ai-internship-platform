@@ -79,8 +79,8 @@ export function ActiveJobsPanel({
             const applicantCount = countApplicationsForJob(applications, job._id);
             return (
               <CompanyDashboardItemCard key={job._id}>
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-col gap-3">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="ds-h3">{job.role}</h3>
                       <Badge tone="success" dot>
@@ -134,7 +134,7 @@ export function ActiveJobsPanel({
                     </Button>
                     <ResumeZipDownloadButton internshipId={job._id} label="Download Resumes" size="sm" />
                     {canDelete && onDeleteInternship ? (
-                      <Button type="button" size="sm" variant="secondary" disabled={saving} onClick={() => onDeleteInternship(job._id)}>
+                      <Button type="button" size="sm" variant="secondary" className="sm:ml-auto" disabled={saving} onClick={() => onDeleteInternship(job._id)}>
                         Delete Internship
                       </Button>
                     ) : null}
