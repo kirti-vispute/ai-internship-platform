@@ -1,5 +1,7 @@
 # InternAI
 
+**Live site:** https://ai-internship-platform.vercel.app
+
 An AI-assisted internship hiring platform that connects **students**, **companies**, and **platform administrators** through a single system covering resume intelligence, skill-gap analysis, internship matching, an applicant-tracking pipeline, live interviews, and real-time messaging.
 
 - **Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS
