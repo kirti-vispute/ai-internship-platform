@@ -130,5 +130,5 @@ Documented in `shared/config/env.schema.js`. Grouped by: server, database, auth,
 ```bash
 npm run dev      # nodemon (no deploy guard)
 npm start        # production start with deploy guard
-npm run seed     # reset + seed demo data
+npm run seed     # seed demo data into an empty database (-- --force wipes and reseeds)
 ```

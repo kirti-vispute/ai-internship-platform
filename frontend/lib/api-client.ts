@@ -156,9 +156,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (process.env.NODE_ENV !== "production") {
       console.warn(`[apiRequest] Network error: ${options.method || "GET"} ${url} -> ${message}`);
     }
-    throw new Error(
-      `Cannot reach backend API at ${apiBaseUrl}. Make sure backend is running on port 5000 and reachable from this device.`
-    );
+    throw new Error("We couldn't reach the server. Check your connection and try again.");
   }
 
   const data = await response.json().catch(() => ({}));

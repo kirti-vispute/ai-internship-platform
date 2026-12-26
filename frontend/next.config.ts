@@ -30,6 +30,8 @@ if (process.env.NODE_ENV === "production") {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // `next dev` must not share the build folder: it overwrites a running `next start`'s files.
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   allowedDevOrigins: ["192.168.1.10"],
   devIndicators: false,
   env: {
@@ -44,7 +46,11 @@ const nextConfig: NextConfig = {
     }
   },
   images: {
-    formats: ["image/avif", "image/webp"]
+    formats: ["image/avif", "image/webp"],
+    // 95 is for the logos: the default 75 smears their hard edges.
+    qualities: [75, 95],
+    // Keep resized images for a day instead of re-checking them every minute.
+    minimumCacheTTL: 86400
   },
   async headers() {
     return [

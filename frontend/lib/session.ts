@@ -18,6 +18,8 @@ const AUTH_ADMIN_ROLE_KEY = "internai.auth.admin_role";
 const AUTH_PERMISSIONS_KEY = "internai.auth.permissions";
 const AUTH_EMAIL_KEY = "internai.auth.email";
 const AUTH_COMPANY_ACCOUNT_TYPE_KEY = "internai.auth.company_account_type";
+/** The intern's own search API key (job agent); sessionStorage only. */
+export const SEARCH_API_KEY_STORAGE = "internai.search.api_key";
 
 export function setAuthSession(
   role: AuthRole,
@@ -60,6 +62,7 @@ export function clearAuthSession(): void {
   localStorage.removeItem(AUTH_PERMISSIONS_KEY);
   localStorage.removeItem(AUTH_EMAIL_KEY);
   localStorage.removeItem(AUTH_COMPANY_ACCOUNT_TYPE_KEY);
+  sessionStorage.removeItem(SEARCH_API_KEY_STORAGE);
   window.dispatchEvent(new Event("internai-auth-change"));
 }
 

@@ -8,9 +8,6 @@ import { User } from "lucide-react";
 
 const meter = (level: number) => ({ "--w": `${level}%` }) as CSSProperties;
 
-// Counts up from 0 as it scrolls into view; shows the final number where scroll-driven animation is unsupported.
-const Count = ({ n }: { n: number }) => <span className="hm-count" style={{ "--to": n } as CSSProperties} />;
-
 function SampleWindow({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="hm-window" role="group" aria-label={`${title}, sample`}>
@@ -36,14 +33,14 @@ export function ResumeSample() {
       <div className="hm-metrics">
         <div>
           <p className="hm-metric__v">
-            <Count n={78} />
+            78
             <small>/100</small>
           </p>
           <p className="hm-metric__l">ATS score</p>
         </div>
         <div>
           <p className="hm-metric__v">
-            <Count n={2} />
+            2
           </p>
           <p className="hm-metric__l">Gaps to close</p>
         </div>
@@ -115,9 +112,40 @@ export function JobAgentSample() {
               <small>{job.company}</small>
             </div>
             <span className="hm-fit">
-              <Count n={job.fit} />
+              {job.fit}
               <small>fit</small>
             </span>
+          </li>
+        ))}
+      </ul>
+    </SampleWindow>
+  );
+}
+
+const OPTIONS = ["36 minutes", "6 minutes", "1 minute"] as const;
+
+export function PracticeSample() {
+  return (
+    <SampleWindow title="Aptitude practice">
+      <div className="hm-metrics">
+        <div>
+          <p className="hm-metric__v">12:40</p>
+          <p className="hm-metric__l">Time left</p>
+        </div>
+        <div>
+          <p className="hm-metric__v">
+            7<small>/20</small>
+          </p>
+          <p className="hm-metric__l">Question</p>
+        </div>
+      </div>
+      <p className="hm-question">6 machines make 6 parts in 6 minutes. How long do 12 machines take to make 12 parts?</p>
+      <ul className="hm-rows">
+        {OPTIONS.map((option, i) => (
+          <li key={option} className={i === 1 ? "hm-option is-picked" : "hm-option"}>
+            <i aria-hidden />
+            <span>{option}</span>
+            {i === 1 ? <span className="hm-pill">Your answer</span> : null}
           </li>
         ))}
       </ul>
@@ -145,7 +173,7 @@ export function CompareSample() {
           <li key={c.name} className="hm-compare">
             <b>{c.name}</b>
             <span>
-              <Count n={c.match} />%
+              {c.match}%
             </span>
             <span className="hm-meter" aria-hidden>
               <i style={meter(c.match)} />

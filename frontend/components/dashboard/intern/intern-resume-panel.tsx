@@ -167,7 +167,7 @@ export function InternResumePanel() {
 
   return (
     <div className="dashboard-stack">
-      <SectionPanel title="Resume">
+      <SectionPanel title="Resume File">
         {error && <div role="alert" className="mb-3 rounded-lg border border-[var(--ds-danger)] bg-[var(--ds-danger-bg)] px-3 py-2 text-sm text-[var(--ds-danger)]">{error}</div>}
         {message && <div role="status" aria-live="polite" className="mb-3 rounded-lg border border-[var(--ds-success)] bg-[var(--ds-success-bg)] px-3 py-2 text-sm text-[var(--ds-success)]">{message}</div>}
 

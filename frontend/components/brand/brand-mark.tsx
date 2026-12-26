@@ -23,6 +23,7 @@ export function BrandMark({ size, alt = `${BRAND_NAME} logo`, className, priorit
         width={size}
         height={size}
         priority={priority}
+        quality={95}
         className="block object-contain dark:hidden"
         style={{ width: size, height: size }}
         {...rest}
@@ -33,6 +34,7 @@ export function BrandMark({ size, alt = `${BRAND_NAME} logo`, className, priorit
         width={size}
         height={size}
         priority={priority}
+        quality={95}
         className="hidden object-contain dark:block"
         style={{ width: size, height: size }}
         {...rest}

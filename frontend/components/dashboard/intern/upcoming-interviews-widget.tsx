@@ -69,16 +69,13 @@ export function UpcomingInterviewsWidget({ applications = [], interviewRecords }
                   {formatInterviewDateTime(item.interviewDate, item.interviewTime)}
                 </p>
 
-                {now !== null && countdown ? (
+                {now !== null && countdown && countdown.totalMs > 0 ? (
                   <div className="mt-4 rounded-xl border border-[color:color-mix(in_srgb,var(--ds-primary)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--ds-card)_70%,transparent)] px-3 py-3">
                     <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ds-primary-text)]">
                       <AppIcon icon={Timer} size="xs" className="text-current" />
                       Interview in
                     </div>
-                    <p className="mt-1 text-lg font-bold text-[var(--ds-text)]">
-                      {countdown.days > 0 ? `${countdown.days} Days ` : ""}
-                      {countdown.hours} Hours
-                    </p>
+                    <p className="mt-1 text-lg font-bold text-[var(--ds-text)]">{countdown.label}</p>
                   </div>
                 ) : null}
 

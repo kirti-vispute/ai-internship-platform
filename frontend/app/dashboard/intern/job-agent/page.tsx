@@ -35,7 +35,7 @@ import {
 const STALE_SWEEP_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 25;
 
-const EMPTY_FILTERS = { role: "", workMode: "", location: "", minSalary: "", source: "", category: "", entryLevelOnly: false };
+const EMPTY_FILTERS = { role: "", workMode: "", location: "", minSalary: "", source: "", category: "", days: "", entryLevelOnly: false };
 type Filters = typeof EMPTY_FILTERS;
 
 const headerLink = "text-sm font-semibold text-[var(--ds-text-secondary)] underline-offset-4 hover:text-[var(--ds-text)] hover:underline";
@@ -80,6 +80,7 @@ export default function JobAgentDashboardPage() {
           category: active.category || undefined,
           minSalary: Number.isFinite(parsedMinSalary) ? parsedMinSalary : undefined,
           entryLevelOnly: active.entryLevelOnly || undefined,
+          days: Number(active.days) || undefined,
           page: targetPage,
           limit: PAGE_SIZE
         }),
@@ -159,14 +160,14 @@ export default function JobAgentDashboardPage() {
 
   const needsProfile = error?.includes("PROFILE_REQUIRED") || error?.toLowerCase().includes("complete your careersetu profile");
   const listingsOff = providers.some((p) => p.status === "needs_credentials" && (p.source === "linkedin" || p.source === "naukri" || p.source === "indeed"));
-  const searchLinks = buildJobSearchLinks(filters.role || preference?.desiredRoles?.[0] || "", filters.location || preference?.locations?.[0] || "");
-  const extraFilterCount = [filters.workMode, filters.minSalary, filters.source, filters.category, filters.entryLevelOnly].filter(Boolean).length;
+  const searchLinks = buildJobSearchLinks(filters.role || preference?.desiredRoles?.[0] || "", filters.location || preference?.locations?.[0] || "", Number(filters.days));
+  const extraFilterCount = [filters.workMode, filters.minSalary, filters.source, filters.category, filters.days, filters.entryLevelOnly].filter(Boolean).length;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--ds-text)]">Job agent</h1>
+          <h1 className="ds-h1">Job agent</h1>
           {status && (
             <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--ds-muted)]">
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ds-text-secondary)]">
@@ -183,6 +184,9 @@ export default function JobAgentDashboardPage() {
           )}
         </div>
         <nav aria-label="Job agent" className="flex items-center gap-5">
+          <Link href="/dashboard/intern/job-agent/linkedin" className={headerLink}>
+            LinkedIn Scraper
+          </Link>
           <Link href="/dashboard/intern/job-agent/tracker" className={headerLink}>
             Tracker{status?.trackedApplicationCount ? ` (${status.trackedApplicationCount})` : ""}
           </Link>
@@ -264,12 +268,19 @@ export default function JobAgentDashboardPage() {
                   <option key={value} value={value}>{label}</option>
                 ))}
               </Select>
+              <Select aria-label="Date posted" value={filters.days} onChange={(e) => setFilter("days", e.target.value)} className="h-10 text-sm">
+                <option value="">Posted any time</option>
+                <option value="1">Past 24 hours</option>
+                <option value="7">Past week</option>
+                <option value="30">Past month</option>
+                <option value="90">Past 3 months</option>
+              </Select>
               <Input type="number" min={0} placeholder="Min salary" aria-label="Min salary" value={filters.minSalary} onChange={(e) => setFilter("minSalary", e.target.value)} className="h-10 text-sm" />
               <label className="col-span-2 flex items-center gap-2 text-sm text-[var(--ds-text-secondary)]">
                 <input type="checkbox" checked={filters.entryLevelOnly} onChange={(e) => setFilter("entryLevelOnly", e.target.checked)} />
                 Entry-level only
               </label>
-              <div className="col-span-2 justify-self-end">
+              <div className="col-span-2 justify-self-end sm:col-span-1">
                 <Button type="button" size="sm" variant="ghost" onClick={handleResetFilters}>
                   Reset
                 </Button>

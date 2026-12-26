@@ -118,3 +118,12 @@ describe("matchesFilters", () => {
     expect(matchesFilters(seniorJob, { category: "all" })).toBe(true);
   });
 });
+
+test("matchesFilters: days keeps only jobs posted within the window", () => {
+  const { matchesFilters } = require("../../src/modules/job-agent/services/job-feed.service");
+  const ago = (days) => ({ postedAt: new Date(Date.now() - days * 86400000) });
+  expect(matchesFilters(ago(2), { days: 7 })).toBe(true);
+  expect(matchesFilters(ago(10), { days: 7 })).toBe(false);
+  expect(matchesFilters({ postedAt: null }, { days: 7 })).toBe(false);
+  expect(matchesFilters(ago(400), { days: 0 })).toBe(true);
+});

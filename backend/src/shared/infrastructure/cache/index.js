@@ -10,7 +10,7 @@
 const connection = require("./redis.connection");
 const helpers = require("./cache.helper");
 const invalidation = require("./cache.invalidation");
-const { cacheResponse } = require("./cache.middleware");
+const { cacheResponse, cacheDashboard, invalidateOnWrite } = require("./cache.middleware");
 const { getCacheHealth } = require("./cache.health");
 const cacheHealthRoute = require("./cache.health.route");
 const { CacheKeys, CacheTTL } = require("./cache.keys");
@@ -45,6 +45,8 @@ module.exports = {
   invalidatePrefix: invalidation.invalidatePrefix,
   // middleware + health
   cacheResponse,
+  cacheDashboard,
+  invalidateOnWrite,
   getCacheHealth,
   cacheHealthRoute,
   // key registry

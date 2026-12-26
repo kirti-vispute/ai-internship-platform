@@ -13,6 +13,7 @@ import { CertificationRecord, fetchCertificateBlob, fetchMyCertifications } from
 import { SectionTabButton } from "@/components/icons/section-tab-button";
 import { PROFILE_TAB_ICONS } from "@/components/icons/section-tab-icons";
 import { ThemeSettingsPanel } from "@/components/theme/theme-settings-panel";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 
 type ProfileSectionKey = "overview" | "skills" | "education" | "projects" | "achievements" | "learning" | "theme";
 
@@ -175,7 +176,8 @@ export default function InternProfilePage() {
   }, [courseList.length, verifiedCertificationCount, profile?.completedCourses]);
 
   return (
-    <>
+    <div className="dashboard-stack">
+      <DashboardPageHeader title="My Profile" />
       {loading ? (
           <div className="rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)] p-5">
             <Skeleton className="h-4 w-40" />
@@ -458,7 +460,7 @@ export default function InternProfilePage() {
             {activeSection === "theme" && <ThemeSettingsPanel />}
           </div>
       )}
-    </>
+    </div>
   );
 }
 

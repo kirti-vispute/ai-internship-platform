@@ -70,7 +70,7 @@ export function AdminAuthForm() {
 
   return (
     <div>
-      <h1 className="text-[1.75rem] font-medium leading-tight tracking-[-0.03em] text-[var(--ds-text)] sm:text-[2rem]">
+      <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.03em] text-[var(--ds-text)] sm:text-[2rem]">
         Admin Console
       </h1>
       <p className="mb-6 mt-2 text-[0.95rem] text-[var(--ds-text-secondary)]">Secure access for platform administrators.</p>

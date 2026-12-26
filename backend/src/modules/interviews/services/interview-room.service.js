@@ -10,21 +10,18 @@ const companyQuery = require("../../../services/company-query.service");
 const { isHrScopedUser } = require("../../../services/company-access.service");
 const { canTransition } = require("../../../services/pipeline.service");
 const { withVersionRetry } = require("../../../shared/utils/with-version-retry");
+const { zonedTimeToDate } = require("../../../shared/utils/zoned-time");
 
 const EARLY_JOIN_MINUTES = 15;
 const LATE_JOIN_HOURS = 3;
 const ROLE_CAPS = { intern: 1, company: 3 };
 
-function combineScheduledTime(interviewDate, interviewTime) {
+function combineScheduledTime(interviewDate, interviewTime, timeZone) {
   const dateKey =
     typeof interviewDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(interviewDate)
       ? interviewDate
       : new Date(interviewDate).toISOString().slice(0, 10);
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const parts = String(interviewTime || "00:00").split(":");
-  const hours = Number(parts[0]) || 0;
-  const minutes = Number(parts[1]) || 0;
-  const scheduled = new Date(year, month - 1, day, hours, minutes, 0, 0);
+  const scheduled = zonedTimeToDate(dateKey, interviewTime, timeZone);
   if (Number.isNaN(scheduled.getTime())) {
     throw new AppError("Invalid interview date", 400);
   }
@@ -146,7 +143,7 @@ async function findRoomByRoomId(roomId) {
 }
 
 async function createRoomForRound({ application, round, roundType }) {
-  const scheduledTime = combineScheduledTime(round.interviewDate, round.interviewTime);
+  const scheduledTime = combineScheduledTime(round.interviewDate, round.interviewTime, round.timezone);
   const roundTypeValue = String(roundType || round.roundType || "").trim();
 
   // Atomic upsert against the {applicationId, roundId} unique index closes the
@@ -175,8 +172,8 @@ async function createRoomForRound({ application, round, roundType }) {
   }
 }
 
-async function syncRoomScheduleForRound(roundId, interviewDate, interviewTime) {
-  const scheduledTime = combineScheduledTime(interviewDate, interviewTime);
+async function syncRoomScheduleForRound(roundId, interviewDate, interviewTime, timeZone) {
+  const scheduledTime = combineScheduledTime(interviewDate, interviewTime, timeZone);
   const room = await InterviewRoom.findOne({ roundId, status: { $ne: "completed" } });
   if (!room) return null;
   room.scheduledTime = scheduledTime;

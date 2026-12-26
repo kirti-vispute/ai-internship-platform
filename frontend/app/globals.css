@@ -797,11 +797,9 @@ a {
   }
 }
 
+/* No resting transform or will-change: either one puts every button on its own layer and softens its text. */
 .tilt-3d {
-  transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transform-style: preserve-3d;
   transition: transform 240ms ease, box-shadow 280ms ease, border-color 240ms ease;
-  will-change: transform;
 }
 
 @keyframes float-gentle {
@@ -838,4 +836,26 @@ a {
 :where(.internai-platform) :is(h1, h2, h3, h4) {
   font-weight: 600;
   letter-spacing: -0.018em;
+}
+
+/* No page or card entrance animation: a click should show its content at once. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise-in {
+    from { opacity: 0; translate: 0 12px; }
+  }
+
+  #navbar-mobile-menu {
+    animation: rise-in 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lift {
+    transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .lift:hover {
+    translate: 0 -3px;
+    box-shadow: 0 18px 30px -22px var(--ds-shadow);
+  }
 }

@@ -13,6 +13,7 @@ import {
 } from "@/lib/intern-portal";
 import { toDisplaySkillList } from "@/lib/skill-normalizer";
 import { SkeletonText } from "@/components/ui/skeleton";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 
 export default function SuggestionsPage() {
   const [profile, setProfile] = useState<InternProfile | null>(null);
@@ -77,12 +78,14 @@ export default function SuggestionsPage() {
 
   return (
     <>
+      <div className="dashboard-stack">
+      <DashboardPageHeader title="Suggestions" subtitle="What to do next, based on your profile and applications." />
       {loading ? (
           <div className="ds-card">
             <SkeletonText lines={4} />
           </div>
         ) : (
-          <SectionPanel title="Suggestions">
+          <SectionPanel title="Suggestions" hideTitle>
             {error && <p className="text-sm text-[var(--ds-danger)]">{error}</p>}
             {!error && (
               <ul className="space-y-2 text-sm text-[var(--ds-text-secondary)]">
@@ -95,6 +98,7 @@ export default function SuggestionsPage() {
             )}
           </SectionPanel>
       )}
+      </div>
     </>
   );
 }

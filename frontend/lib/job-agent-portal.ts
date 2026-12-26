@@ -169,6 +169,8 @@ export type JobAgentFeedFilters = {
   skills?: string[];
   minSalary?: number;
   entryLevelOnly?: boolean;
+  /** Posted within this many days. */
+  days?: number;
   page?: number;
   limit?: number;
 };
@@ -183,6 +185,7 @@ export async function fetchJobAgentFeed(filters: JobAgentFeedFilters = {}) {
   if (filters.skills?.length) params.set("skills", filters.skills.join(","));
   if (filters.minSalary) params.set("minSalary", String(filters.minSalary));
   if (filters.entryLevelOnly) params.set("entryLevelOnly", "true");
+  if (filters.days) params.set("days", String(filters.days));
   if (filters.page) params.set("page", String(filters.page));
   if (filters.limit) params.set("limit", String(filters.limit));
 
@@ -191,6 +194,41 @@ export async function fetchJobAgentFeed(filters: JobAgentFeedFilters = {}) {
     `/api/job-agent/feed${query ? `?${query}` : ""}`
   );
   return response;
+}
+
+export type HiringPostsResult = {
+  configured: boolean;
+  error: string | null;
+  posts: Array<{ url: string; title: string; snippet: string; postedAt: string; matchedSkills: string[] }>;
+  searches: Array<{ label: string; url: string }>;
+};
+
+/** `days` is "1", "7", "30", "90", or "0" for any time. `ask` is what the intern typed, oldest first. */
+export async function fetchHiringPosts({ days = "7", apiKey = "", ask = [] }: { days?: string; apiKey?: string; ask?: string[] } = {}) {
+  const params = new URLSearchParams({ days });
+  ask.forEach((message) => params.append("ask", message));
+  // Read from `data`: at the top level the API envelope overwrites `error` with null.
+  const response = await apiRequest<{ data: HiringPostsResult }>(`/api/job-agent/hiring-posts?${params}`, {
+    headers: apiKey ? { "X-Search-Api-Key": apiKey } : undefined
+  });
+  return response.data;
+}
+
+export type JobChatDetails = { skills: string[]; role: string; location: string };
+export type JobChatMemory = JobChatDetails & { _id: string; createdAt: string };
+
+/** Everything the intern has told the job chat, newest first; the first entry is in use. */
+export async function fetchJobChatMemory() {
+  const response = await apiRequest<{ entries: JobChatMemory[] }>("/api/job-agent/chat/memory");
+  return response.entries;
+}
+
+export async function saveJobChatMemory(details: JobChatDetails) {
+  const response = await apiRequest<{ entry: JobChatMemory }>("/api/job-agent/chat/memory", {
+    method: "POST",
+    body: JSON.stringify(details)
+  });
+  return response.entry;
 }
 
 export async function fetchJobAgentProviderHealth() {
@@ -299,14 +337,14 @@ export async function fetchJobAgentAnalysis(job: Pick<UnifiedJob, "source" | "so
 }
 
 /** Ready-made searches on the job sites themselves; these need no API key. */
-export function buildJobSearchLinks(role: string, location: string) {
+export function buildJobSearchLinks(role: string, location: string, days = 0) {
   const name = role.trim().replace(/\s*\bintern(ship)?\b/gi, "").trim() || "software developer";
   const place = location.trim();
   const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const enc = encodeURIComponent;
   return [
-    { label: "LinkedIn", url: `https://www.linkedin.com/jobs/search/?keywords=${enc(`${name} intern`)}&location=${enc(place || "India")}` },
-    { label: "Indeed", url: `https://in.indeed.com/jobs?q=${enc(`${name} internship`)}&l=${enc(place)}` },
+    { label: "LinkedIn", url: `https://www.linkedin.com/jobs/search/?keywords=${enc(`${name} intern`)}&location=${enc(place || "India")}${days ? `&f_TPR=r${days * 86400}` : ""}` },
+    { label: "Indeed", url: `https://in.indeed.com/jobs?q=${enc(`${name} internship`)}&l=${enc(place)}${days ? `&fromage=${days}` : ""}` },
     // Naukri's "-internship-jobs" pages came back empty, so this searches the role itself.
     { label: "Naukri", url: `https://www.naukri.com/${slug(name)}-jobs${place ? `-in-${slug(place)}` : ""}` },
     { label: "Unstop", url: `https://unstop.com/internship?oppstatus=open&searchTerm=${enc(name)}` },

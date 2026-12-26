@@ -10,7 +10,9 @@ router.get("/", async (req, res) => {
   res.set("Cache-Control", "no-cache");
   const health = await getCacheHealth();
   return sendSuccess(res, {
-    message: health.connected ? "Redis cache healthy" : "Redis cache unavailable (using MongoDB)",
+    message: health.connected
+      ? "Redis cache healthy"
+      : `Redis cache unavailable (using ${health.fallback === "memory" ? "process memory" : "MongoDB"})`,
     data: health
   });
 });

@@ -91,11 +91,11 @@ export function NotificationBell({ role, href, unreadCount, onUnreadCountChange 
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="relative rounded-xl border border-[var(--ds-border)] bg-[var(--ds-card)] p-2 transition hover:bg-[var(--ds-surface-hover)]"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--ds-border)] bg-[var(--ds-surface)] text-[var(--ds-muted)] transition hover:border-[var(--ds-border-strong)] hover:text-[var(--ds-text)]"
         aria-label={badge ? `${unreadCount} unread notifications` : "Notifications"}
         aria-expanded={open}
       >
-        <AppIcon icon={Bell} size="md" />
+        <AppIcon icon={Bell} />
         {badge ? (
           <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--ds-primary)] px-1 text-[10px] font-bold text-[var(--ds-on-primary)]">
             {badge}

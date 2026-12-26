@@ -29,6 +29,8 @@ type Props = {
   showRoleSelector?: boolean;
   /** When provided, the panel compares the student against this real internship posting instead of a generic role preset. */
   internship?: InternshipListing | null;
+  /** Set when the page header already carries the "Skill Gap Analysis" title. */
+  hideTitle?: boolean;
 };
 
 const card =
@@ -268,7 +270,8 @@ export function SkillGapAnalysisPanel({
   onTargetRoleChange,
   loadingRole,
   showRoleSelector = true,
-  internship
+  internship,
+  hideTitle = false
 }: Props) {
   const [localRole, setLocalRole] = useState(
     analysis?.skillIntelligence?.targetRoleKey || targetRoleKeyProp || "full_stack_developer"
@@ -349,9 +352,11 @@ export function SkillGapAnalysisPanel({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold tracking-tight text-[var(--ds-text)]">
-            Skill Gap Analysis
-          </h2>
+          {hideTitle ? null : (
+            <h2 className="text-lg font-semibold tracking-tight text-[var(--ds-text)]">
+              Skill Gap Analysis
+            </h2>
+          )}
           <AiConfidenceBadge
             compact={gap.aiValidation.confidenceScore >= 60}
             confidenceScore={gap.aiValidation.confidenceScore}

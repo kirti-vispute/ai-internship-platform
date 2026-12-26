@@ -15,6 +15,7 @@ export function AuthBrandHeader() {
           width={186}
           height={57}
           priority
+          quality={95}
           className="block h-14 w-auto object-contain dark:hidden"
         />
         <Image
@@ -23,6 +24,7 @@ export function AuthBrandHeader() {
           width={186}
           height={57}
           priority
+          quality={95}
           className="hidden h-14 w-auto object-contain dark:block"
         />
       </Link>

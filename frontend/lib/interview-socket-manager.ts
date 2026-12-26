@@ -185,6 +185,7 @@ function emitJoinRoom(roomId: string): Promise<{
   room?: InterviewRoom;
   participantRole?: "intern" | "company";
   selfSocketId?: string;
+  selfName?: string;
   participants?: RosterMember[];
   message?: string;
 }> {
@@ -201,6 +202,7 @@ function emitJoinRoom(roomId: string): Promise<{
         room?: InterviewRoom;
         participantRole?: "intern" | "company";
         selfSocketId?: string;
+        selfName?: string;
         participants?: RosterMember[];
         message?: string;
       }) => {
@@ -217,6 +219,7 @@ function emitJoinRoom(roomId: string): Promise<{
             room: response.room,
             participantRole: response.participantRole,
             selfSocketId: response.selfSocketId,
+            selfName: response.selfName,
             participants: response.participants || []
           });
           return;

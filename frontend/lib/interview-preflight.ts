@@ -58,7 +58,7 @@ async function measureLatency(): Promise<number | null> {
   if (typeof window === "undefined" || !window.fetch) return null;
   const started = performance.now();
   try {
-    await fetch("/favicon.ico", { method: "HEAD", cache: "no-store" });
+    await fetch("/brand/favicon-16.png", { method: "HEAD", cache: "no-store" });
     return Math.round(performance.now() - started);
   } catch {
     return null;

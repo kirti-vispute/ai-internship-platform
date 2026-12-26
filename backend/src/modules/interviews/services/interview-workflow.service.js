@@ -11,6 +11,7 @@ const {
   notifyCompanyApplicationStakeholders
 } = require("../../../services/in-app-notification.service");
 const { isEnabled } = require("../../../shared/config/feature-flags");
+const { zonedTimeToDate } = require("../../../shared/utils/zoned-time");
 
 const CHANGE_TYPE_NOTIFICATION_TYPE = {
   rescheduled: NOTIFICATION_TYPES.INTERVIEW_RESCHEDULED,
@@ -36,11 +37,12 @@ function toInAppInterviewLink(interviewRoomLink) {
   return "/dashboard/intern/interviews";
 }
 
-function parseInterviewDateTime(interviewDate, interviewTime) {
+// Pass the round's zone when comparing with "now"; leave it out to print the wall-clock time as entered.
+function parseInterviewDateTime(interviewDate, interviewTime, timeZone) {
   if (!interviewDate) return null;
   const datePart = interviewDate instanceof Date ? interviewDate.toISOString().slice(0, 10) : String(interviewDate).slice(0, 10);
   const timePart = String(interviewTime || "09:00").slice(0, 5);
-  const parsed = new Date(`${datePart}T${timePart}:00`);
+  const parsed = zonedTimeToDate(datePart, timePart, timeZone);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
@@ -341,7 +343,7 @@ async function sweepReminderWindowsForApplication(application, userId, now, alre
   for (const round of application.interviewRounds || []) {
     if (!round || !["scheduled"].includes(String(round.status || "").toLowerCase())) continue;
 
-    const start = parseInterviewDateTime(round.interviewDate, round.interviewTime);
+    const start = parseInterviewDateTime(round.interviewDate, round.interviewTime, round.timezone);
     if (!start) continue;
 
     const delta = start.getTime() - now;
@@ -437,7 +439,7 @@ function serializeInternInterview(application, round, roundIndex) {
   const interviewDate = round.interviewDate;
   const interviewTime = round.interviewTime || "";
   const durationMinutes = round.durationMinutes || 60;
-  const start = parseInterviewDateTime(interviewDate, interviewTime);
+  const start = parseInterviewDateTime(interviewDate, interviewTime, round.timezone);
   const now = Date.now();
   const appStatus = String(application.status || "").toLowerCase();
   const roundStatus = String(round.status || "").toLowerCase();
@@ -464,6 +466,7 @@ function serializeInternInterview(application, round, roundIndex) {
     role,
     interviewDate: interviewDate ? new Date(interviewDate).toISOString() : "",
     interviewTime,
+    timezone: round.timezone || "",
     interviewType: round.roundType || "Interview",
     interviewStatus,
     rawRoundStatus: round.status || "scheduled",
@@ -500,8 +503,8 @@ async function listInternInterviews(internProfileId) {
 
   interviews.sort(
     (a, b) =>
-      (parseInterviewDateTime(a.interviewDate, a.interviewTime)?.getTime() || 0) -
-      (parseInterviewDateTime(b.interviewDate, b.interviewTime)?.getTime() || 0)
+      (parseInterviewDateTime(a.interviewDate, a.interviewTime, a.timezone)?.getTime() || 0) -
+      (parseInterviewDateTime(b.interviewDate, b.interviewTime, b.timezone)?.getTime() || 0)
   );
 
   return interviews;

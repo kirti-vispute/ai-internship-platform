@@ -12,18 +12,15 @@ import { PipelineOverview } from "@/components/dashboard/hiring/pipeline-overvie
 import { countInterviewStageCandidates, type HiringPipelineStageKey } from "@/components/dashboard/hiring/hiring-utils";
 import { extractScheduledInterviews, getInterviewerSuggestions, type ScheduledInterviewRecord } from "@/lib/interview-workflow";
 import {
-  CompanyDashboardMainGrid,
-  CompanyDashboardPageIntro,
   companyDashboardStyles
 } from "./company-dashboard-layout";
 import { DashboardTabs, type DashboardTabItem } from "@/components/dashboard/shared/dashboard-tabs";
-import { DashboardOverviewStats } from "./dashboard-overview-stats";
+import { CompanyOverviewStage } from "./company-overview-stage";
 import { ApplicationsOverTimePanel } from "./applications-over-time-panel";
 import { HiringFunnelAnalyticsPanel } from "./hiring-funnel-analytics-panel";
 import { InterviewScheduleModal } from "./interview-schedule-modal";
 import { InterviewSchedulingPanel, type InterviewScheduleTarget } from "./interview-scheduling-panel";
 import { MatchedCandidatesPanel } from "./matched-candidates-panel";
-import { TodayHiringActivityPanel } from "./today-hiring-activity-panel";
 import { TodaysInterviewsPanel } from "./todays-interviews-panel";
 import { PriorityCandidatesPanel } from "./priority-candidates-panel";
 import { HiringInsightsSummary } from "./hiring-insights-summary";
@@ -186,8 +183,8 @@ export function CompanyDashboardHub({
 
   return (
     <>
-      <div className={companyDashboardStyles.pageStack}>
-        <CompanyDashboardPageIntro
+      <div className={`${companyDashboardStyles.pageStack} dash-page`}>
+        <CompanyOverviewStage
           title={
             isHrScoped
               ? "Company HR Dashboard"
@@ -195,36 +192,28 @@ export function CompanyDashboardHub({
                 ? "Company CEO Dashboard"
                 : "Company Dashboard"
           }
+          applications={applications}
+          activeJobs={activeJobsCount}
+          interviews={interviewCount}
         />
 
-        <CompanyDashboardMainGrid
-          main={
-            <>
-              <TodayHiringActivityPanel applications={applications} />
-
-              <DashboardOverviewStats activeJobs={activeJobsCount} interviews={interviewCount} />
-
-              <PipelineOverview
-                applications={applications}
-                variant="pipeline"
-                onStageClick={(stage) => setSheet({ mode: "stage", stage })}
-              />
-
-              <DashboardTabs tabs={tabs} />
-            </>
-          }
-          sidebar={
-            <>
-              <QuickActionsPanel
-                canPostJob={!isHrScoped}
-                isExecutive={!isHrScoped}
-                onViewAllApplications={() => setSheet({ mode: "all" })}
-                onScheduleInterviews={() => setSheet({ mode: "interviews" })}
-              />
-              <RecentMessagesWidget role="company" chatHref="/dashboard/company/chat" />
-            </>
-          }
+        <QuickActionsPanel
+          toolbar
+          canPostJob={!isHrScoped}
+          isExecutive={!isHrScoped}
+          onViewAllApplications={() => setSheet({ mode: "all" })}
+          onScheduleInterviews={() => setSheet({ mode: "interviews" })}
         />
+
+        <PipelineOverview
+          applications={applications}
+          variant="pipeline"
+          onStageClick={(stage) => setSheet({ mode: "stage", stage })}
+        />
+
+        <DashboardTabs tabs={tabs} />
+
+        <RecentMessagesWidget role="company" chatHref="/dashboard/company/chat" />
       </div>
 
       <ApplicationsSheet

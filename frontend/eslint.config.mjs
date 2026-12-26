@@ -11,7 +11,7 @@ const eslintConfig = [
   ...nextConfig,
   {
     ignores: [
-      ".next/**",
+      ".next/**", ".next-dev/**",
       "node_modules/**",
       "public/**",
       "next-env.d.ts",

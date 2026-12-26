@@ -30,6 +30,7 @@ const PLATFORM_CONFIG = Object.freeze({
     enabled: toBool(process.env.ENABLE_AI, true),
     groqApiKey: process.env.GROQ_API_KEY || "",
     groqModel: process.env.GROQ_MODEL || "llama-3.1-8b-instant",
+    groqTranscribeModel: process.env.GROQ_TRANSCRIBE_MODEL || "whisper-large-v3-turbo",
     huggingFaceApiKey: process.env.HUGGINGFACE_API_KEY || process.env.HF_API_KEY || "",
     huggingFaceModel: process.env.HUGGINGFACE_MODEL || "mistralai/Mistral-7B-Instruct-v0.2",
     cacheTtlSeconds: toInt(process.env.AI_CACHE_TTL_SECONDS, 86400),
@@ -84,6 +85,13 @@ const PLATFORM_CONFIG = Object.freeze({
         country: process.env.JSEARCH_COUNTRY || "in",
         // Free quota is small: 8 hours is about 90 requests a month.
         minIntervalHours: toInt(process.env.JSEARCH_MIN_INTERVAL_HOURS, 8)
+      },
+      // LinkedIn hiring posts, found through a web search (see providers/linkedin-posts.provider.js).
+      linkedinPosts: {
+        apiKey: process.env.SERPER_API_KEY || "",
+        // Any supported key (Groq and Gemini have free ones); wins over SERPER_API_KEY.
+        searchKey: process.env.LINKEDIN_SEARCH_API_KEY || "",
+        country: process.env.JSEARCH_COUNTRY || "in"
       },
       // "Company career pages", done legitimately: these two ATS platforms
       // publish a public JSON API per company for the exact data their own

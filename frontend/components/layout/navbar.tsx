@@ -7,6 +7,7 @@ import { LayoutDashboard, LogOut, Menu, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CareerSetuLogo } from "@/components/brand/careersetu-logo";
 import { ThemeToggleSwitch } from "@/components/theme/theme-toggle-switch";
+import { Button } from "@/components/ui/button";
 import { AppIcon } from "@/components/icons/app-icon";
 import { getDashboardPathForRole, getProfilePathForRole } from "@/lib/auth-routes";
 import { logoutAuthSession } from "@/lib/api-client";
@@ -58,9 +59,9 @@ export function Navbar({ theme = "light" }: NavbarProps) {
 
   const linkClass = (active: boolean) =>
     cn(
-      "whitespace-nowrap px-3 py-1.5 text-sm font-medium transition-colors duration-200",
+      "whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200",
       active
-        ? "text-[var(--ds-text)] underline decoration-[var(--ds-lamp)] decoration-2 underline-offset-[10px]"
+        ? "bg-[var(--ds-surface-raised)] text-[var(--ds-text)]"
         : "text-[var(--ds-muted)] hover:text-[var(--ds-text)]"
     );
 
@@ -123,7 +124,7 @@ export function Navbar({ theme = "light" }: NavbarProps) {
       <nav className="container-shell flex h-16 items-center justify-between gap-3">
         <CareerSetuLogo href="/" />
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-1 lg:flex">
           <Link href="/internships" className={linkClass(pathname.startsWith("/internships"))}>
             Internships &amp; Jobs
           </Link>
@@ -186,6 +187,11 @@ export function Navbar({ theme = "light" }: NavbarProps) {
 
         <div className="flex items-center gap-2">
           <ThemeToggleSwitch className="shrink-0" />
+          {!pathname.startsWith("/auth") ? (
+            <Button href={loggedIn && role ? dashboardHref : "/auth/intern"} size="sm" className="hidden !rounded-full sm:inline-flex">
+              {loggedIn && role ? "Open dashboard" : "Get started"}
+            </Button>
+          ) : null}
           {loggedIn && role && !isHome ? (
             <button
               type="button"
@@ -208,12 +214,12 @@ export function Navbar({ theme = "light" }: NavbarProps) {
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
-            className="rounded-lg border border-[var(--ds-border)] bg-[var(--ds-surface)] px-2 py-1 text-[var(--ds-muted)] transition hover:bg-[var(--ds-surface-raised)] lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--ds-border)] bg-[var(--ds-surface)] text-[var(--ds-muted)] transition hover:bg-[var(--ds-surface-raised)] lg:hidden"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
             aria-controls="navbar-mobile-menu"
           >
-            <AppIcon icon={Menu} size="md" />
+            <AppIcon icon={Menu} />
           </button>
         </div>
       </nav>

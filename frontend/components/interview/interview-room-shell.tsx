@@ -1,27 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Camera,
   CameraOff,
   Captions,
-  ChevronLeft,
-  ChevronRight,
   Hand,
+  Info,
   LogOut,
   Maximize,
-  Minimize,
   MessageSquare,
   Mic,
   MicOff,
+  Minimize,
   MonitorUp,
+  MoreHorizontal,
   PhoneOff,
+  ScrollText,
   StickyNote,
-  User,
   Users
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { getAuthSession } from "@/lib/session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
@@ -35,12 +36,24 @@ import {
   type InterviewRoomPayload
 } from "@/lib/interview-portal";
 import { useInterviewSocket, type WebRtcSignal } from "@/lib/use-interview-socket";
-import { useInterviewMesh, type ConnectionQuality, type MeshPeer } from "@/lib/use-webrtc";
-import { applySinkId } from "@/lib/interview-audio-utils";
+import { useInterviewMesh, type MeshPeer } from "@/lib/use-webrtc";
 import { FEATURE_FLAGS } from "@/constants/featureFlags";
-import { InterviewAudioControls } from "@/components/interview/interview-audio-controls";
 import { InterviewLobby } from "@/components/interview/interview-lobby";
-import { LiveTranscriptWindow, type TranscriptLine } from "@/components/interview/live-transcript-window";
+import { CaretButton, ControlButton, DeviceList, MenuItem, PopupMenu } from "@/components/interview/meeting-controls";
+import {
+  CaptionsOverlay,
+  ChatPanel,
+  DetailsPanel,
+  MeetingPanel,
+  NotesPanel,
+  PeoplePanel,
+  TranscriptPanel,
+  captionStatus,
+  type PanelId,
+  type Person,
+  type TranscriptLine
+} from "@/components/interview/meeting-panels";
+import { PeerTile, RemoteAudio, SelfTile, displayName } from "@/components/interview/meeting-tiles";
 import { useSpeechTranscription, type SpeechSegment } from "@/lib/use-speech-transcription";
 import { getInterviewJoinErrorMessage } from "@/lib/interview-join";
 
@@ -57,6 +70,8 @@ function formatDuration(totalSeconds: number) {
   }
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
+
+const OUTCOME_LABELS = { selected: "Selected", on_hold: "On hold", rejected: "Rejected" } as const;
 
 export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   const router = useRouter();
@@ -81,11 +96,9 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   const [outcome, setOutcome] = useState<InterviewOutcome>(null);
   const [ending, setEnding] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
-  // Open beside the video on wide screens; on phones it would cover the call.
-  const [sidebarOpen, setSidebarOpen] = useState(
-    () => typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches
-  );
-  const [activePanel, setActivePanel] = useState<"chat" | "profile" | "notes" | "people">("chat");
+  const [panel, setPanel] = useState<PanelId | null>(null);
+  const [seenChatCount, setSeenChatCount] = useState(0);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenSupported] = useState(
     () => typeof document !== "undefined" && Boolean(document.documentElement.requestFullscreen)
@@ -95,7 +108,8 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   const [socketReady, setSocketReady] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
   const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [captionsOn, setCaptionsOn] = useState(false);
+  const [joinedName, setJoinedName] = useState("");
   const [transcriptLines, setTranscriptLines] = useState<TranscriptLine[]>([]);
   const lastInterimSentRef = useRef(0);
 
@@ -148,8 +162,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
     onTranscript: (event) => {
       // Remote participant's speech, transcribed in their own browser.
       const peer = webrtc.peers.find((item) => item.socketId === event.socketId);
-      const rawName = peer?.name || "";
-      const speaker = (rawName.includes("@") ? rawName.split("@")[0] : rawName) || (event.role === "company" ? "Interviewer" : "Candidate");
+      const speaker = peer?.name ? displayName(peer.name) : event.role === "company" ? "Interviewer" : "Candidate";
       upsertTranscriptLine({
         key: `${event.socketId}:${event.id}`,
         speaker,
@@ -198,8 +211,9 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   };
 
   const speech = useSpeechTranscription({
-    enabled: transcriptOpen && lobbyDone && !sessionEnded && webrtc.micReady && !webrtc.muted,
-    onSegment: handleSpeechSegment
+    enabled: captionsOn && lobbyDone && !sessionEnded && webrtc.micReady && !webrtc.muted,
+    onSegment: handleSpeechSegment,
+    hint: [payload?.application?.internship?.role, payload?.room.roundType].filter(Boolean).join(", ")
   });
 
   useEffect(() => {
@@ -234,6 +248,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
           participantRole: joinedRest.participantRole
         });
         setChatMessages(joinedRest.room.chatMessages || []);
+        setSeenChatCount(joinedRest.room.chatMessages?.length || 0);
         const serverNotes = joinedRest.room.hrNotes || "";
         const draft = typeof window !== "undefined" ? window.localStorage.getItem(`interview-notes-draft-${roomId}`) : null;
         setNotes(draft !== null && draft !== serverNotes ? draft : serverNotes);
@@ -264,6 +279,7 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
       if (!joined.ok) {
         setError(joined.message || "Unable to connect to interview room");
       }
+      setJoinedName(joined.selfName || "");
     }
 
     void connectSocket();
@@ -289,6 +305,12 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
       screenSharing: webrtc.screenSharing
     });
   }, [socketReady, roomId, interviewSocket, webrtc.muted, webrtc.micReady, webrtc.cameraOff, webrtc.screenSharing, webrtc.peers.length]);
+
+  // Someone who joins later has not seen an earlier raised hand, so say it again.
+  useEffect(() => {
+    if (socketReady && handRaised) interviewSocket.sendHandRaise(roomId, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [webrtc.peers.length]);
 
   useEffect(() => {
     if (!payload?.room.startedAt || sessionEnded) return undefined;
@@ -405,7 +427,6 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
       setEnding(true);
       await endInterviewSession(roomId);
       setSessionEnded(true);
-      pushToast({ title: "Interview ended", message: "Session saved successfully.", variant: "success" });
     } catch (err) {
       pushToast({ title: "End failed", message: (err as Error).message, variant: "error" });
     } finally {
@@ -423,19 +444,11 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
     if (socketReady) interviewSocket.sendHandRaise(roomId, next);
   }
 
-  const headerSubtitle = useMemo(() => {
-    if (!payload?.room.scheduledTime) return companyName;
-    return `${companyName} · ${new Date(payload.room.scheduledTime).toLocaleString()}`;
-  }, [companyName, payload?.room.scheduledTime]);
-
   const exitToDashboard = () => router.push(session.role ? getDashboardPathForRole(session.role) : "/");
-
-  const connectedPeerCount = webrtc.peers.filter((peer) => peer.connectionState === "connected").length;
-  const totalParticipants = webrtc.peers.length + 1;
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--ds-bg)] text-sm text-[var(--ds-text-secondary)]">
+      <div className="ds-force-dark flex min-h-screen items-center justify-center bg-[var(--ds-bg)] text-sm text-[var(--ds-text-secondary)]">
         Preparing interview room and requesting microphone access...
       </div>
     );
@@ -444,8 +457,8 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
   if (error || !payload) {
     const joinError = getInterviewJoinErrorMessage(error || "Interview room unavailable.");
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--ds-bg)] px-4 text-center">
-        <div className="max-w-md rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surface)] px-6 py-5">
+      <div className="ds-force-dark flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--ds-bg)] px-4 text-center">
+        <div className="max-w-md rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-card)] px-6 py-5">
           <p className="text-base font-semibold text-[var(--ds-text)]">{joinError.title}</p>
           <p className="mt-2 text-sm text-[var(--ds-muted)]">{joinError.description}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -493,26 +506,81 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
     );
   }
 
+  const micOff = webrtc.muted || !webrtc.micReady;
+  const selfName = displayName(joinedName || (isHr ? session.email : candidate?.fullName) || "You");
+  const selfTile = (className?: string) => (
+    <SelfTile
+      videoRef={webrtc.localVideoRef}
+      selfName={selfName}
+      cameraOff={webrtc.cameraOff}
+      screenSharing={webrtc.screenSharing}
+      muted={micOff}
+      handRaised={handRaised}
+      className={className}
+    />
+  );
+
+  const remotePresenter = webrtc.peers.find((peer) => peer.screenSharing);
+  const presenting = Boolean(remotePresenter) || webrtc.screenSharing;
+  const spotlight = !presenting && webrtc.peers.length === 1;
+  const galleryCount = webrtc.peers.length + 1;
+  const galleryColumns = galleryCount === 1 ? 1 : galleryCount <= 4 ? 2 : 3;
+  const gridSize = (count: number, columns: number) =>
+    ({ "--count": count, "--cols": columns, "--rows": Math.ceil(count / columns) }) as React.CSSProperties;
+
+  const people: Person[] = [
+    {
+      id: "self",
+      name: selfName,
+      role: payload.participantRole,
+      muted: micOff,
+      cameraOff: webrtc.cameraOff,
+      handRaised,
+      quality: "good",
+      isSelf: true
+    },
+    ...webrtc.peers.map((peer) => ({
+      id: peer.socketId,
+      name: displayName(peer.name),
+      role: peer.role,
+      muted: peer.muted,
+      cameraOff: peer.cameraOff,
+      handRaised: peer.handRaised,
+      quality: peer.quality
+    }))
+  ];
+  const unreadChat = panel === "chat" ? 0 : Math.max(0, chatMessages.length - seenChatCount);
+  // Messages read while the chat was open do not count as unread once it closes.
+  const openPanel = (next: PanelId | null) => {
+    if (panel === "chat" && next !== "chat") setSeenChatCount(chatMessages.length);
+    setPanel(next);
+  };
+  const togglePanel = (next: PanelId) => openPanel(panel === next ? null : next);
+
   return (
-    <div ref={rootRef} className="flex min-h-screen flex-col bg-[var(--ds-bg)] text-[var(--ds-text)]">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ds-border)] px-4 py-3">
-        <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-[var(--ds-muted)]">{payload.room.roundType || "Interview"}</p>
-          <h1 className="text-lg font-semibold text-[var(--ds-text)]">{jobTitle}</h1>
-          <p className="text-xs text-[var(--ds-muted)]">{headerSubtitle}</p>
+    <div ref={rootRef} className="meeting-room ds-force-dark relative flex h-dvh flex-col overflow-hidden bg-[var(--ds-bg)] text-[var(--ds-text)]">
+      {webrtc.peers.map((peer) => (
+        <RemoteAudio key={peer.socketId} peer={peer} speakerDeviceId={webrtc.selectedSpeakerDeviceId} />
+      ))}
+
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-3 sm:px-5">
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-semibold sm:text-base">{jobTitle}</h1>
+          <p className="truncate text-xs text-[var(--ds-muted)]">{[payload.room.roundType, companyName].filter(Boolean).join(" · ")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="hidden items-center gap-1 text-xs text-[var(--ds-muted)] sm:flex">
-            <Users className="h-3.5 w-3.5" />
-            {connectedPeerCount + 1}/{totalParticipants} connected
-          </div>
-          <div className="inline-flex h-9 items-center rounded-full border border-[var(--ds-border)] px-3 font-mono text-sm text-[var(--ds-success)]">
+        <div className="flex shrink-0 items-center gap-2">
+          {!socketReady && !sessionEnded ? (
+            <span role="status" className="rounded-lg bg-[var(--ds-warning-bg)] px-2 py-1 text-xs text-[var(--ds-warning)]">
+              Connecting…
+            </span>
+          ) : null}
+          <span className="rounded-lg bg-white/5 px-2.5 py-1 text-sm tabular-nums" aria-label="Time elapsed">
             {formatDuration(elapsedSeconds)}
-          </div>
+          </span>
           {fullscreenSupported ? (
             <button
               type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--ds-border)] text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)]"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--ds-text-secondary)] hover:bg-white/10"
               onClick={() => void handleToggleFullscreen()}
               aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
               title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
@@ -520,603 +588,331 @@ export function InterviewRoomShell({ roomId }: InterviewRoomShellProps) {
               {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
             </button>
           ) : null}
-          {isHr ? (
-            <Button
-              type="button"
-              size="sm"
-              className="h-9 bg-[var(--ds-danger)] text-[var(--ds-on-danger)] hover:brightness-110"
-              disabled={sessionEnded || ending}
-              onClick={handleEndInterview}
-            >
-              <PhoneOff className="mr-1.5 h-4 w-4" />
-              End Interview
-            </Button>
-          ) : null}
         </div>
       </header>
 
-      {transcriptOpen ? (
-        <LiveTranscriptWindow
-          lines={transcriptLines}
-          state={speech.state}
-          micMuted={webrtc.muted}
-          micReady={webrtc.micReady}
-          onClose={() => setTranscriptOpen(false)}
-          onClear={() => setTranscriptLines([])}
-        />
-      ) : null}
-
-      <div className="flex min-h-0 flex-1">
-        <main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col focus:outline-none">
-          <div className="relative flex min-h-0 flex-1 flex-col p-4">
-            {!socketReady && !sessionEnded && webrtc.peers.length > 0 ? (
-              <p role="status" className="mb-3 rounded-xl border border-[var(--ds-warning)] bg-[var(--ds-warning-bg)] px-3 py-2 text-center text-xs text-[var(--ds-warning)]">
-                Connection lost. Reconnecting...
-              </p>
-            ) : null}
-            <div
-              className="grid min-h-[320px] flex-1 gap-3"
-              style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}
-            >
-              {webrtc.peers.length === 0 ? (
-                <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surface)]">
-                  <p role="status" className="text-sm text-[var(--ds-muted)]">
-                    {socketReady || sessionEnded ? "Waiting for other participants to join..." : "Connecting to the room..."}
-                  </p>
-                </div>
-              ) : (
-                webrtc.peers.map((peer) => (
-                  <RemoteVideoTile key={peer.socketId} peer={peer} speakerDeviceId={webrtc.selectedSpeakerDeviceId} />
-                ))
-              )}
-              <VideoTile
-                label={webrtc.screenSharing ? "You · Presenting" : "You"}
-                videoRef={webrtc.localVideoRef}
-                showPlaceholder={webrtc.cameraOff && !webrtc.screenSharing}
-                contain={webrtc.screenSharing}
-                placeholder={
-                  webrtc.mediaMode === "audio-only"
-                    ? "Voice-only mode"
-                    : webrtc.cameraOff
-                      ? "Camera off"
-                      : "Starting camera..."
-                }
-                participantMuted={webrtc.muted}
-                handRaised={handRaised}
-                muted
-              />
-            </div>
-            <div className="shrink-0">
-            <InterviewAudioControls
-              muted={webrtc.muted}
-              mediaError={webrtc.mediaError}
-              mediaMode={webrtc.mediaMode}
-              audioInputDevices={webrtc.audioInputDevices}
-              videoInputDevices={webrtc.videoInputDevices}
-              audioOutputDevices={webrtc.audioOutputDevices}
-              selectedAudioDeviceId={webrtc.selectedAudioDeviceId}
-              selectedVideoDeviceId={webrtc.selectedVideoDeviceId}
-              selectedSpeakerDeviceId={webrtc.selectedSpeakerDeviceId}
-              speakerSupported={webrtc.speakerSupported}
-              micReady={webrtc.micReady}
-              onRetryMedia={() => void webrtc.retryMediaAccess()}
-              onSelectAudioDevice={(deviceId) => void webrtc.switchAudioInput(deviceId)}
-              onSelectVideoDevice={(deviceId) => void webrtc.switchVideoInput(deviceId)}
-              onSelectSpeakerDevice={(deviceId) => webrtc.switchSpeaker(deviceId)}
-            />
-            </div>
-            {webrtc.screenShareError ? (
-              <p className="mt-2 text-center text-xs text-[var(--ds-warning)]">{webrtc.screenShareError}</p>
-            ) : null}
-            {sessionEnded ? (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-                <div className="rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-surface)] px-6 py-4 text-center">
-                  <p className="text-sm font-medium text-[var(--ds-text)]">Interview completed</p>
-                  <p className="mt-1 text-xs text-[var(--ds-muted)]">You can return to your dashboard.</p>
-                  <Button
-                    type="button"
-                    className="mt-4"
-                    variant="secondary"
-                    onClick={() => {
-                      const role = session.role;
-                      router.push(role ? getDashboardPathForRole(role) : "/");
-                    }}
-                  >
-                    Go to dashboard
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="border-t border-[var(--ds-border)] px-4 py-3">
-            <div className="mx-auto flex max-w-2xl flex-wrap items-stretch justify-center gap-3">
-              <ControlButton
-                active={webrtc.muted || !webrtc.micReady}
-                label={webrtc.muted ? "Unmute" : "Mute"}
-                icon={webrtc.muted || !webrtc.micReady ? MicOff : Mic}
-                onClick={handleToggleMute}
-                disabled={!webrtc.micReady || sessionEnded}
-              />
-              <ControlButton
-                active={webrtc.cameraOff}
-                label={webrtc.cameraOff ? "Start video" : "Stop video"}
-                icon={webrtc.cameraOff ? CameraOff : Camera}
-                onClick={webrtc.toggleCamera}
-                disabled={sessionEnded}
-              />
-              <ControlButton
-                active={webrtc.screenSharing}
-                label={webrtc.screenSharing ? "Stop sharing" : "Share screen"}
-                icon={MonitorUp}
-                onClick={() => void webrtc.toggleScreenShare()}
-                disabled={sessionEnded}
-              />
-              <ControlButton
-                active={handRaised}
-                label={handRaised ? "Lower hand" : "Raise hand"}
-                icon={Hand}
-                onClick={handleToggleHandRaise}
-                disabled={sessionEnded}
-              />
-              <ControlButton
-                active={transcriptOpen}
-                tone="primary"
-                label={transcriptOpen ? "Hide captions" : "Captions"}
-                icon={Captions}
-                onClick={() => setTranscriptOpen((value) => !value)}
-              />
-              {isHr ? null : <ControlButton label="Leave" icon={LogOut} onClick={exitToDashboard} />}
-              <button
-                type="button"
-                className="flex min-w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--ds-border)] px-4 py-2 text-xs text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)] lg:hidden"
-                onClick={() => setSidebarOpen((value) => !value)}
-              >
-                <MessageSquare className="h-5 w-5" />
-                {sidebarOpen ? "Hide panel" : "Show panel"}
-              </button>
-            </div>
-          </div>
-
-          {isHr ? (
-            <div className="border-t border-[var(--ds-border)] px-4 py-3">
-              <p className="mb-2 text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Candidate decision</p>
-              <div className="flex flex-wrap gap-2">
-                <OutcomeButton active={outcome === "selected"} label="Selected" tone="success" onClick={() => handleOutcome("selected")} />
-                <OutcomeButton active={outcome === "on_hold"} label="On Hold" tone="warning" onClick={() => handleOutcome("on_hold")} />
-                <OutcomeButton active={outcome === "rejected"} label="Rejected" tone="danger" onClick={() => handleOutcome("rejected")} />
-              </div>
+      <div className="relative flex min-h-0 flex-1">
+        <main id="main-content" tabIndex={-1} className="relative flex min-w-0 flex-1 flex-col gap-2 p-2 focus:outline-none sm:p-3">
+          {webrtc.screenSharing ? (
+            <div role="status" className="flex items-center justify-center gap-3 text-sm text-[var(--ds-text-secondary)]">
+              You are sharing your screen
+              <Button type="button" size="sm" variant="danger" onClick={() => void webrtc.toggleScreenShare()}>
+                Stop sharing
+              </Button>
             </div>
           ) : null}
+
+          {presenting ? (
+            <div className="flex min-h-0 flex-1 flex-col gap-2 lg:flex-row">
+              <div className="meeting-stage min-h-0 flex-1">
+                <div className="meeting-grid" style={gridSize(1, 1)}>
+                  {remotePresenter ? <PeerTile peer={remotePresenter} /> : selfTile()}
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-2 overflow-auto lg:w-56 lg:flex-col">
+                {webrtc.peers
+                  .filter((peer) => peer !== remotePresenter)
+                  .map((peer) => (
+                    <PeerTile key={peer.socketId} peer={peer} className="aspect-video w-40 shrink-0 lg:w-full" />
+                  ))}
+                {remotePresenter ? selfTile("aspect-video w-40 shrink-0 lg:w-full") : null}
+              </div>
+            </div>
+          ) : spotlight ? (
+            <div className="relative flex min-h-0 flex-1">
+              <div className="meeting-stage min-h-0 flex-1">
+                <div className="meeting-grid" style={gridSize(1, 1)}>
+                  <PeerTile peer={webrtc.peers[0]!} />
+                </div>
+              </div>
+              <div className="absolute bottom-2 right-2 z-10 w-[clamp(8.5rem,20vw,17rem)] shadow-2xl">
+                {selfTile("aspect-video w-full")}
+              </div>
+            </div>
+          ) : (
+            <div className="meeting-stage relative min-h-0 flex-1">
+              <div className="meeting-grid" style={gridSize(galleryCount, galleryColumns)}>
+                {webrtc.peers.map((peer) => (
+                  <PeerTile key={peer.socketId} peer={peer} />
+                ))}
+                {selfTile()}
+              </div>
+              {webrtc.peers.length === 0 ? (
+                <p role="status" className="absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-4 py-1.5 text-sm text-white">
+                  {socketReady || sessionEnded ? "Waiting for others to join…" : "Connecting to the room…"}
+                </p>
+              ) : null}
+            </div>
+          )}
+
+          {captionsOn ? <CaptionsOverlay lines={transcriptLines} status={captionStatus(speech.state, webrtc.muted, webrtc.micReady)} /> : null}
         </main>
 
-        <aside className={`border-l border-[var(--ds-border)] bg-[var(--ds-surface)] transition-all duration-200 ${sidebarOpen ? "w-full max-w-[85vw] sm:max-w-sm" : "w-12"}`}>
-          <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between border-b border-[var(--ds-border)] px-2 py-2">
-              {sidebarOpen ? (
-                <div className="flex gap-1">
-                  <PanelTab active={activePanel === "chat"} icon={MessageSquare} label="Chat" onClick={() => setActivePanel("chat")} />
-                  <PanelTab active={activePanel === "people"} icon={Users} label="People" onClick={() => setActivePanel("people")} />
-                  <PanelTab active={activePanel === "profile"} icon={User} label="Profile" onClick={() => setActivePanel("profile")} />
-                  {isHr ? (
-                    <PanelTab active={activePanel === "notes"} icon={StickyNote} label="Notes" onClick={() => setActivePanel("notes")} />
-                  ) : null}
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className="rounded-lg p-2 text-[var(--ds-muted)] hover:bg-[var(--ds-hover)]"
-                onClick={() => setSidebarOpen((value) => !value)}
-                aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-              >
-                {sidebarOpen ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-              </button>
-            </div>
-
-            {sidebarOpen ? (
-              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                {activePanel === "chat" ? (
-                  <>
-                    <div className="flex-1 space-y-2 overflow-y-auto p-3">
-                      {chatMessages.length === 0 ? (
-                        <p className="text-xs text-[var(--ds-muted)]">No messages yet. Say hello to start the conversation.</p>
-                      ) : (
-                        chatMessages.map((message) => (
-                          <div
-                            key={message._id}
-                            className={`rounded-xl px-3 py-2 text-sm ${
-                              message.senderRole === payload.participantRole
-                                ? "ml-8 bg-[color:color-mix(in_srgb,var(--ds-primary)_20%,transparent)] text-[var(--ds-text)]"
-                                : "mr-8 bg-[var(--ds-surface-raised)] text-[var(--ds-text)]"
-                            }`}
-                          >
-                            <p className="text-[10px] uppercase tracking-[0.12em] text-[var(--ds-muted)]">
-                              {message.senderName || message.senderRole}
-                            </p>
-                            <p className="mt-1 whitespace-pre-wrap">{message.body}</p>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                    <div className="border-t border-[var(--ds-border)] p-3">
-                      <div className="flex gap-2">
-                        <input
-                          value={chatInput}
-                          onChange={(event) => setChatInput(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter") void handleSendChat();
-                          }}
-                          placeholder="Type a message"
-                          className="flex-1 rounded-lg border border-[var(--ds-border)] bg-[var(--ds-input)] px-3 py-2 text-sm text-[var(--ds-text)] outline-none focus:border-[var(--ds-primary)]"
-                          disabled={sessionEnded}
-                        />
-                        <Button type="button" size="sm" onClick={() => void handleSendChat()} disabled={sessionEnded}>
-                          Send
-                        </Button>
-                      </div>
-                    </div>
-                  </>
-                ) : null}
-
-                {activePanel === "people" ? (
-                  <div className="space-y-2 overflow-y-auto p-3">
-                    <ParticipantRow
-                      name="You"
-                      role={payload.participantRole}
-                      muted={webrtc.muted || !webrtc.micReady}
-                      cameraOff={webrtc.cameraOff}
-                      handRaised={handRaised}
-                      quality="good"
-                      isSelf
-                    />
-                    {webrtc.peers.map((peer) => (
-                      <ParticipantRow
-                        key={peer.socketId}
-                        name={peer.name}
-                        role={peer.role}
-                        muted={peer.muted}
-                        cameraOff={peer.cameraOff}
-                        handRaised={peer.handRaised}
-                        quality={peer.quality}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-
-                {activePanel === "profile" ? (
-                  <div className="space-y-3 overflow-y-auto p-4 text-sm">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Candidate</p>
-                      <p className="mt-1 text-base font-semibold text-[var(--ds-text)]">{candidate?.fullName || "Candidate"}</p>
-                      <p className="text-xs text-[var(--ds-muted)]">{candidate?.email}</p>
-                    </div>
-                    {candidate?.summary ? (
-                      <div>
-                        <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Summary</p>
-                        <p className="mt-1 text-[var(--ds-text-secondary)]">{candidate.summary}</p>
-                      </div>
-                    ) : null}
-                    {candidate?.skills?.length ? (
-                      <div>
-                        <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Skills</p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {candidate.skills.slice(0, 12).map((skill) => (
-                            <span key={skill} className="rounded-full bg-[var(--ds-surface-raised)] px-2 py-0.5 text-xs text-[var(--ds-text-secondary)]">
-                              {skill}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-                    {candidate?.education?.length ? (
-                      <div>
-                        <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Education</p>
-                        <ul className="mt-1 space-y-1 text-[var(--ds-text-secondary)]">
-                          {candidate.education.slice(0, 4).map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {activePanel === "notes" && isHr ? (
-                  <div className="flex min-h-0 flex-1 flex-col p-3">
-                    <div className="mb-2 flex items-center justify-between">
-                      <p className="text-xs uppercase tracking-[0.14em] text-[var(--ds-muted)]">Private HR notes</p>
-                      <span
-                        className={`text-[10px] uppercase tracking-[0.1em] ${
-                          notesSyncState === "synced"
-                            ? "text-[var(--ds-success)]"
-                            : notesSyncState === "pending"
-                              ? "text-[var(--ds-warning)]"
-                              : notesSyncState === "offline"
-                                ? "text-[var(--ds-danger)]"
-                                : "text-[var(--ds-muted)]"
-                        }`}
-                      >
-                        {notesSyncState === "synced"
-                          ? "Synced"
-                          : notesSyncState === "pending"
-                            ? "Saving..."
-                            : notesSyncState === "offline"
-                              ? "Saved locally, will retry"
-                              : ""}
-                      </span>
-                    </div>
-                    <textarea
-                      value={notes}
-                      onChange={(event) => handleNotesChange(event.target.value)}
-                      onFocus={() => {
-                        notesFocusedRef.current = true;
-                      }}
-                      onBlur={() => {
-                        notesFocusedRef.current = false;
-                      }}
-                      placeholder="Capture observations, strengths, and concerns... Synced live with other interviewers."
-                      className="min-h-[220px] flex-1 rounded-xl border border-[var(--ds-border)] bg-[var(--ds-input)] px-3 py-2 text-sm text-[var(--ds-text)] outline-none focus:border-[var(--ds-primary)]"
-                      disabled={sessionEnded}
-                    />
-                    <Button
-                      type="button"
-                      className="mt-3"
-                      variant="secondary"
-                      disabled={notesSaving || sessionEnded}
-                      onClick={() => void handleSaveNotes()}
-                    >
-                      {notesSaving ? "Saving..." : "Save now"}
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
+        {panel ? (
+          <MeetingPanel panel={panel} onClose={() => openPanel(null)}>
+            {panel === "chat" ? (
+              <ChatPanel
+                messages={chatMessages}
+                participantRole={payload.participantRole}
+                draft={chatInput}
+                onDraft={setChatInput}
+                onSend={() => void handleSendChat()}
+                disabled={sessionEnded}
+              />
             ) : null}
-          </div>
-        </aside>
+            {panel === "people" ? <PeoplePanel people={people} /> : null}
+            {panel === "transcript" ? <TranscriptPanel lines={transcriptLines} onClear={() => setTranscriptLines([])} /> : null}
+            {panel === "details" ? <DetailsPanel room={payload.room} application={payload.application} /> : null}
+            {panel === "notes" && isHr ? (
+              <NotesPanel
+                notes={notes}
+                syncState={notesSyncState}
+                saving={notesSaving}
+                outcome={outcome}
+                disabled={sessionEnded}
+                onChange={handleNotesChange}
+                onFocusChange={(focused) => {
+                  notesFocusedRef.current = focused;
+                }}
+                onSave={() => void handleSaveNotes()}
+                onOutcome={(next) => void handleOutcome(next)}
+              />
+            ) : null}
+          </MeetingPanel>
+        ) : null}
       </div>
-    </div>
-  );
-}
 
-const QUALITY_COLORS: Record<ConnectionQuality, string> = {
-  good: "bg-[var(--ds-success)]",
-  fair: "bg-[var(--ds-warning)]",
-  poor: "bg-[var(--ds-danger)]",
-  unknown: "bg-[var(--ds-muted)]"
-};
-
-const QUALITY_LABELS: Record<ConnectionQuality, string> = {
-  good: "Good connection",
-  fair: "Fair connection",
-  poor: "Poor connection",
-  unknown: "Connecting..."
-};
-
-function QualityDot({ quality }: { quality: ConnectionQuality }) {
-  return (
-    <span
-      className={`inline-block h-2 w-2 rounded-full ${QUALITY_COLORS[quality]}`}
-      title={QUALITY_LABELS[quality]}
-      aria-label={QUALITY_LABELS[quality]}
-    />
-  );
-}
-
-function RemoteVideoTile({ peer, speakerDeviceId }: { peer: MeshPeer; speakerDeviceId?: string }) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    if (videoRef.current) videoRef.current.srcObject = peer.stream;
-    if (audioRef.current) {
-      audioRef.current.srcObject = peer.stream;
-      void audioRef.current.play().catch(() => undefined);
-    }
-  }, [peer.stream]);
-
-  useEffect(() => {
-    if (speakerDeviceId) void applySinkId(audioRef.current, speakerDeviceId);
-  }, [speakerDeviceId, peer.stream]);
-
-  const connecting = peer.connectionState !== "connected";
-  const showPlaceholder = connecting || (peer.cameraOff && !peer.screenSharing);
-
-  return (
-    // A shared screen takes the full row and is never cropped, so it can be read.
-    <div className={`relative min-h-[240px] overflow-hidden rounded-2xl border border-[color:color-mix(in_srgb,var(--ds-primary)_40%,transparent)] bg-black ${peer.screenSharing ? "order-first col-span-full min-h-[55vh]" : ""}`}>
-      <video ref={videoRef} autoPlay playsInline muted className={`h-full min-h-[240px] w-full ${peer.screenSharing ? "absolute inset-0 object-contain" : "object-cover"}`} />
-      <audio ref={audioRef} autoPlay playsInline className="hidden" aria-hidden="true" />
-      {showPlaceholder ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-          <p className="px-4 text-center text-sm text-white/70">
-            {connecting
-              ? peer.connectionState === "connecting" || peer.connectionState === "new"
-                ? "Connecting..."
-                : "Reconnecting..."
-              : peer.screenSharing
-                ? "Presenting"
-                : "Camera off"}
-          </p>
+      {webrtc.mediaError || webrtc.screenShareError ? (
+        <div role="alert" className="flex shrink-0 flex-wrap items-center justify-center gap-3 bg-[var(--ds-warning-bg)] px-3 py-2 text-center text-xs text-[var(--ds-warning)]">
+          <p>{webrtc.mediaError || webrtc.screenShareError}</p>
+          {webrtc.mediaError ? (
+            <Button type="button" size="sm" variant="secondary" onClick={() => void webrtc.retryMediaAccess()}>
+              Retry microphone and camera
+            </Button>
+          ) : null}
         </div>
       ) : null}
-      <div className="absolute bottom-3 left-3 flex items-center gap-2">
-        <div className="flex items-center gap-1.5 rounded-lg bg-black/70 px-2 py-1 text-xs text-white">
-          <QualityDot quality={peer.quality} />
-          {peer.name}
-          {peer.screenSharing ? " · Presenting" : ""}
-        </div>
-        {peer.muted ? (
-          <div className="rounded-lg bg-[var(--ds-danger-bg)] px-2 py-1 text-[10px] text-[var(--ds-danger)]">
-            <MicOff className="inline h-3 w-3" />
-          </div>
-        ) : null}
-        {peer.handRaised ? (
-          <div className="rounded-lg bg-[var(--ds-warning-bg)] px-2 py-1 text-[10px] text-[var(--ds-warning)]">
-            <Hand className="inline h-3 w-3" />
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
-function VideoTile({
-  label,
-  videoRef,
-  placeholder,
-  showPlaceholder,
-  muted,
-  participantMuted,
-  handRaised,
-  contain
-}: {
-  label: string;
-  videoRef: React.RefObject<HTMLVideoElement | null>;
-  placeholder: string;
-  showPlaceholder?: boolean;
-  muted?: boolean;
-  participantMuted?: boolean;
-  handRaised?: boolean;
-  contain?: boolean;
-}) {
-  return (
-    <div className="relative min-h-[240px] overflow-hidden rounded-2xl border border-[var(--ds-border)] bg-black">
-      <video ref={videoRef} autoPlay playsInline muted={muted} className={`h-full min-h-[240px] w-full ${contain ? "object-contain" : "object-cover"}`} />
-      {showPlaceholder ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-          <p className="px-4 text-center text-sm text-white/70">{placeholder}</p>
+      <footer aria-label="Meeting controls" className="flex shrink-0 items-center justify-between gap-1 border-t border-white/10 bg-[var(--ds-ink)] px-1 py-2 sm:gap-2 sm:px-4">
+        <div className="flex items-center gap-1">
+          <PopupMenu
+            label="Audio devices"
+            align="left"
+            trigger={({ open, toggle }) => (
+              <>
+                <ControlButton
+                  label={webrtc.muted ? "Unmute" : "Mute"}
+                  icon={micOff ? MicOff : Mic}
+                  tone={micOff ? "off" : "default"}
+                  onClick={handleToggleMute}
+                  disabled={!webrtc.micReady || sessionEnded}
+                />
+                <CaretButton label="Choose microphone and speaker" open={open} onClick={toggle} />
+              </>
+            )}
+          >
+            {(close) => (
+              <>
+                <DeviceList
+                  title="Microphone"
+                  devices={webrtc.audioInputDevices}
+                  selected={webrtc.selectedAudioDeviceId}
+                  onSelect={(deviceId) => {
+                    void webrtc.switchAudioInput(deviceId);
+                    close();
+                  }}
+                />
+                {webrtc.speakerSupported ? (
+                  <DeviceList
+                    title="Speaker"
+                    devices={webrtc.audioOutputDevices}
+                    selected={webrtc.selectedSpeakerDeviceId}
+                    onSelect={(deviceId) => {
+                      webrtc.switchSpeaker(deviceId);
+                      close();
+                    }}
+                  />
+                ) : (
+                  <p className="px-3 py-2 text-xs text-[var(--ds-muted)]">Choose the speaker in your system sound settings.</p>
+                )}
+              </>
+            )}
+          </PopupMenu>
+          <PopupMenu
+            label="Cameras"
+            align="left"
+            trigger={({ open, toggle }) => (
+              <>
+                <ControlButton
+                  label={webrtc.cameraOff ? "Start video" : "Stop video"}
+                  icon={webrtc.cameraOff ? CameraOff : Camera}
+                  tone={webrtc.cameraOff ? "off" : "default"}
+                  onClick={webrtc.toggleCamera}
+                  disabled={sessionEnded}
+                />
+                <CaretButton label="Choose camera" open={open} onClick={toggle} />
+              </>
+            )}
+          >
+            {(close) => (
+              <DeviceList
+                title="Camera"
+                devices={webrtc.videoInputDevices}
+                selected={webrtc.selectedVideoDeviceId}
+                onSelect={(deviceId) => {
+                  void webrtc.switchVideoInput(deviceId);
+                  close();
+                }}
+              />
+            )}
+          </PopupMenu>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <ControlButton
+            className="hidden md:flex"
+            label={webrtc.screenSharing ? "Stop share" : "Share screen"}
+            icon={MonitorUp}
+            tone={webrtc.screenSharing ? "on" : "default"}
+            pressed={webrtc.screenSharing}
+            onClick={() => void webrtc.toggleScreenShare()}
+            disabled={sessionEnded}
+          />
+          <ControlButton
+            className="hidden md:flex"
+            label={handRaised ? "Lower hand" : "Raise hand"}
+            icon={Hand}
+            tone={handRaised ? "on" : "default"}
+            pressed={handRaised}
+            onClick={handleToggleHandRaise}
+            disabled={sessionEnded}
+          />
+          <ControlButton
+            className="hidden md:flex"
+            label="Captions"
+            icon={Captions}
+            tone={captionsOn ? "on" : "default"}
+            pressed={captionsOn}
+            onClick={() => setCaptionsOn((value) => !value)}
+          />
+          <ControlButton
+            label="Chat"
+            icon={MessageSquare}
+            badge={unreadChat}
+            tone={panel === "chat" ? "on" : "default"}
+            expanded={panel === "chat"}
+            onClick={() => togglePanel("chat")}
+          />
+          <ControlButton
+            className="hidden sm:flex"
+            label={`People ${people.length}`}
+            icon={Users}
+            tone={panel === "people" ? "on" : "default"}
+            expanded={panel === "people"}
+            onClick={() => togglePanel("people")}
+          />
+          {isHr ? (
+            <ControlButton
+              className="hidden md:flex"
+              label="Notes"
+              icon={StickyNote}
+              tone={panel === "notes" ? "on" : "default"}
+              expanded={panel === "notes"}
+              onClick={() => togglePanel("notes")}
+            />
+          ) : null}
+          <PopupMenu
+            label="More"
+            align="right"
+            trigger={({ open, toggle }) => <ControlButton label="More" icon={MoreHorizontal} expanded={open} onClick={toggle} />}
+          >
+            {(close) => {
+              const pick = (action: () => void) => () => {
+                action();
+                close();
+              };
+              return (
+                <>
+                  <MenuItem
+                    className="md:hidden"
+                    icon={MonitorUp}
+                    label={webrtc.screenSharing ? "Stop sharing" : "Share screen"}
+                    onClick={pick(() => void webrtc.toggleScreenShare())}
+                  />
+                  <MenuItem
+                    className="md:hidden"
+                    icon={Hand}
+                    label={handRaised ? "Lower hand" : "Raise hand"}
+                    onClick={pick(handleToggleHandRaise)}
+                  />
+                  <MenuItem
+                    className="md:hidden"
+                    icon={Captions}
+                    label={captionsOn ? "Turn off captions" : "Turn on captions"}
+                    onClick={pick(() => setCaptionsOn((value) => !value))}
+                  />
+                  <MenuItem className="sm:hidden" icon={Users} label={`People (${people.length})`} onClick={pick(() => openPanel("people"))} />
+                  {isHr ? <MenuItem className="md:hidden" icon={StickyNote} label="Notes and decision" onClick={pick(() => openPanel("notes"))} /> : null}
+                  <MenuItem icon={ScrollText} label="Transcript" onClick={pick(() => openPanel("transcript"))} />
+                  <MenuItem icon={Info} label="Interview details" onClick={pick(() => openPanel("details"))} />
+                </>
+              );
+            }}
+          </PopupMenu>
+        </div>
+
+        {isHr ? (
+          <PopupMenu
+            label="End or leave"
+            align="right"
+            trigger={({ open, toggle }) => <ControlButton label="End" icon={PhoneOff} tone="leave" expanded={open} onClick={toggle} />}
+          >
+            {(close) => (
+              <>
+                <MenuItem icon={LogOut} label="Leave meeting" hint="Others stay in the room" onClick={exitToDashboard} />
+                <MenuItem
+                  icon={PhoneOff}
+                  label="End interview for all"
+                  hint="Closes the room and records the round"
+                  className="text-[var(--ds-danger)]"
+                  onClick={() => {
+                    close();
+                    setConfirmEnd(true);
+                  }}
+                />
+              </>
+            )}
+          </PopupMenu>
+        ) : (
+          <ControlButton label="Leave" icon={PhoneOff} tone="leave" onClick={exitToDashboard} />
+        )}
+      </footer>
+
+      <ConfirmDialog
+        open={confirmEnd}
+        title="End the interview for everyone?"
+        description={
+          outcome
+            ? `The room closes and the candidate is marked "${OUTCOME_LABELS[outcome]}".`
+            : "The room closes and this round is recorded as completed, with no decision yet."
+        }
+        confirmLabel="End for all"
+        busy={ending}
+        onConfirm={() => void handleEndInterview().then(() => setConfirmEnd(false))}
+        onCancel={() => setConfirmEnd(false)}
+      />
+
+      {sessionEnded ? (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 px-4">
+          <div className="rounded-2xl border border-[var(--ds-border)] bg-[var(--ds-modal)] px-8 py-6 text-center">
+            <p className="text-base font-semibold">Interview ended</p>
+            <p className="mt-1 text-sm text-[var(--ds-muted)]">The session has been saved.</p>
+            <Button type="button" className="mt-5" onClick={exitToDashboard}>
+              Go to dashboard
+            </Button>
+          </div>
         </div>
       ) : null}
-      <div className="absolute bottom-3 left-3 flex items-center gap-2">
-        <div className="rounded-lg bg-black/70 px-2 py-1 text-xs text-white">{label}</div>
-        {participantMuted ? (
-          <div className="rounded-lg bg-[var(--ds-danger-bg)] px-2 py-1 text-[10px] text-[var(--ds-danger)]">
-            <MicOff className="inline h-3 w-3" />
-          </div>
-        ) : null}
-        {handRaised ? (
-          <div className="rounded-lg bg-[var(--ds-warning-bg)] px-2 py-1 text-[10px] text-[var(--ds-warning)]">
-            <Hand className="inline h-3 w-3" />
-          </div>
-        ) : null}
-      </div>
     </div>
-  );
-}
-
-function ParticipantRow({
-  name,
-  role,
-  muted,
-  cameraOff,
-  handRaised,
-  quality,
-  isSelf
-}: {
-  name: string;
-  role: "intern" | "company";
-  muted: boolean;
-  cameraOff: boolean;
-  handRaised: boolean;
-  quality: ConnectionQuality;
-  isSelf?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between rounded-xl border border-[var(--ds-border)] bg-[var(--ds-surface-raised)] px-3 py-2 text-sm">
-      <div className="flex items-center gap-2">
-        <QualityDot quality={quality} />
-        <div>
-          <p className="text-[var(--ds-text)]">
-            {name}
-            {isSelf ? " (You)" : ""}
-          </p>
-          <p className="text-[10px] uppercase tracking-[0.1em] text-[var(--ds-muted)]">{role === "intern" ? "Candidate" : "Interviewer"}</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-1.5 text-[var(--ds-muted)]">
-        {handRaised ? <Hand className="h-3.5 w-3.5 text-[var(--ds-warning)]" /> : null}
-        {muted ? <MicOff className="h-3.5 w-3.5 text-[var(--ds-danger)]" /> : <Mic className="h-3.5 w-3.5" />}
-        {cameraOff ? <CameraOff className="h-3.5 w-3.5 text-[var(--ds-danger)]" /> : <Camera className="h-3.5 w-3.5" />}
-      </div>
-    </div>
-  );
-}
-
-function ControlButton({
-  label,
-  icon: Icon,
-  active,
-  tone = "danger",
-  disabled,
-  onClick
-}: {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  active?: boolean;
-  tone?: "danger" | "primary";
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`flex min-w-[5.5rem] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-4 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        active ? (tone === "primary" ? "bg-[var(--ds-primary)] text-white" : "bg-[var(--ds-danger)] text-[var(--ds-on-danger)]") : "bg-[var(--ds-surface-raised)] text-[var(--ds-text-secondary)] hover:bg-[var(--ds-hover)]"
-      }`}
-    >
-      <Icon className="h-5 w-5" />
-      {label}
-    </button>
-  );
-}
-
-function PanelTab({
-  label,
-  icon: Icon,
-  active,
-  onClick
-}: {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  active?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs ${
-        active ? "bg-[color:color-mix(in_srgb,var(--ds-primary)_20%,transparent)] text-[var(--ds-accent)]" : "text-[var(--ds-muted)] hover:bg-[var(--ds-hover)]"
-      }`}
-    >
-      <Icon className="h-3.5 w-3.5" />
-      {label}
-    </button>
-  );
-}
-
-function OutcomeButton({
-  label,
-  tone,
-  active,
-  onClick
-}: {
-  label: string;
-  tone: "success" | "warning" | "danger";
-  active?: boolean;
-  onClick: () => void;
-}) {
-  const tones = {
-    success: active ? "bg-[var(--ds-success)] text-[var(--ds-on-success)]" : "border-[var(--ds-success)] text-[var(--ds-success)]",
-    warning: active ? "bg-[var(--ds-warning)] text-[var(--ds-on-warning)]" : "border-[var(--ds-warning)] text-[var(--ds-warning)]",
-    danger: active ? "bg-[var(--ds-danger)] text-[var(--ds-on-danger)]" : "border-[var(--ds-danger)] text-[var(--ds-danger)]"
-  };
-
-  return (
-    <button type="button" onClick={onClick} className={`rounded-full border px-3 py-1.5 text-xs ${tones[tone]}`}>
-      {label}
-    </button>
   );
 }

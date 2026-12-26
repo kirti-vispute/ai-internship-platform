@@ -58,7 +58,7 @@ type HiringSectionProps = {
 const HIRING_PAGE_COPY: Record<HiringSectionFocus, { title: string; subtitle: string }> = {
   jobs: {
     title: "Active Internships",
-    subtitle: ""
+    subtitle: "Your open roles: applications, resumes and recruiter assignment."
   },
   applications: {
     title: "Applicants",
@@ -172,20 +172,20 @@ export function HiringSection({
       <div className={companyDashboardStyles.pageStack}>
         <CompanyDashboardPageIntro
           title={pageCopy.title}
-          subtitle={pageCopy.subtitle || undefined}
+          subtitle={pageCopy.subtitle}
         />
 
-        <CompanyDashboardMainGrid
-          main={renderMain()}
-          sidebar={
-            <QuickActionsPanel
-              canPostJob={!isHrScoped}
-              isExecutive={!isHrScoped}
-              onViewAllApplications={goToApplicants}
-              onScheduleInterviews={() => setSheet({ mode: "interviews" })}
-            />
-          }
+        {/* A row, not a side column: the pipeline board and job cards need the full width. */}
+        <QuickActionsPanel
+          toolbar
+          showDownload={focus !== "applications"}
+          canPostJob={!isHrScoped}
+          isExecutive={!isHrScoped}
+          onViewAllApplications={goToApplicants}
+          onScheduleInterviews={() => setSheet({ mode: "interviews" })}
         />
+
+        <CompanyDashboardMainGrid main={renderMain()} />
       </div>
 
       <ApplicationsSheet

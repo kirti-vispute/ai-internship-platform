@@ -178,6 +178,7 @@ export function AdminCompaniesView({
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="!text-[var(--ds-danger)]"
                         disabled={busyId === company._id}
                         onClick={() => {
                           setRejectingId(rejectingId === company._id ? null : company._id);
@@ -191,6 +192,7 @@ export function AdminCompaniesView({
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="!text-[var(--ds-danger)]"
                         disabled={busyId === company._id}
                         onClick={() => onSuspend(company)}
                       >

@@ -59,7 +59,7 @@ function initChatSocket(server) {
       }
       const payload = verifyAccessToken(token);
       const user = await User.findById(payload.userId).select(
-        "_id email role isActive companyProfileRef companyAccountType"
+        "_id email displayName role isActive companyProfileRef companyAccountType"
       );
       if (!user || !user.isActive) {
         return next(new Error("Unauthorized"));

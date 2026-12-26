@@ -8,7 +8,9 @@ export const GAZE_STATE_UI: Record<GazeState, { label: string; color: string }> 
   on: { label: "Eyes on screen", color: "var(--ds-success)" },
   away: { label: "Looking away", color: "var(--ds-warning)" },
   "no-face": { label: "Face not visible", color: "var(--ds-danger)" },
-  multiple: { label: "More than one face", color: "var(--ds-danger)" }
+  multiple: { label: "More than one face", color: "var(--ds-danger)" },
+  phone: { label: "Phone in view", color: "var(--ds-danger)" },
+  tab: { label: "Left the tab", color: "var(--ds-danger)" }
 };
 
 /** Mirrored webcam preview with the current proctor state on top. */

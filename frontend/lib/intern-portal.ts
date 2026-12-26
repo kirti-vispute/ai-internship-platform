@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api-client";
 import { normalizeSkillList } from "@/lib/skill-normalizer";
 import { getAuthSession } from "@/lib/session";
+import { toViewerLocalTime } from "@/lib/interview-workflow";
 
 export type ResumeSection = { key: string; label: string; score: number };
 
@@ -217,6 +218,7 @@ export type ScheduledInterview = {
   role: string;
   interviewDate: string;
   interviewTime: string;
+  timezone?: string;
   interviewType: string;
   interviewStatus: "scheduled" | "upcoming" | "in_progress" | "completed" | "cancelled" | "no_show";
   meetingLink?: string;
@@ -672,7 +674,10 @@ export async function fetchInternInterviews(force = false) {
     if (cached) return cached;
   }
   const response = await apiRequest<{ interviews: ScheduledInterview[] }>("/api/intern/interviews");
-  const interviews = response.interviews || [];
+  const interviews = (response.interviews || []).map((item) => ({
+    ...item,
+    ...toViewerLocalTime(item.interviewDate, item.interviewTime, item.timezone)
+  }));
   setCache(cacheKey, interviews);
   return interviews;
 }

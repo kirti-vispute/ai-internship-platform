@@ -106,23 +106,24 @@ function hexToRgbTriplet(hex) {
   return `${r}, ${g}, ${b}`;
 }
 
-const DARK_BASE = "#0274BD"; // tints bg/surfaces: ~10% blue over black
-const DARK_PRIMARY = "#3A72D0";
-const DARK_SECONDARY = "#9DB7E0";
-const DARK_ACCENT = "#E0A678"; // soft copper, same family as the light accent
-const DARK_LAMP = "#E3B07E";
+const DARK_BASE = "#444A72"; // tints bg/surfaces: ~10% indigo over black
+const DARK_PRIMARY = "#5B54E8";
+const DARK_SECONDARY = "#B4A7FF";
+const DARK_ACCENT = "#A78BFA";
+const DARK_LAMP = "#A78BFA";
+const DARK_GRADIENT_TO = "#7C3AED";
 
 function buildTokens(palette, mode) {
   const { neutral, surface: paletteSurface, text } = palette;
   const isDark = mode === "dark";
-  // Dark mode is one shared blue-and-black look for every theme: near-black
-  // blue surfaces, a cobalt primary, an ice-blue secondary and a soft copper
-  // accent; text keeps the "hint of white". Light mode keeps each palette's own colors.
+  // Dark mode is one shared indigo-and-black look for every theme: near-black
+  // surfaces, an indigo primary and a violet accent; text keeps the "hint of
+  // white". Light mode keeps each palette's own colors.
   const basePrimary = isDark ? DARK_BASE : palette.primary;
   const primary = isDark ? DARK_PRIMARY : palette.primary;
   const accent = isDark ? DARK_ACCENT : palette.accent;
-  // "whiteCards" palettes (Navy, Burgundy) are the paper-and-ink look: a warm
-  // stone ground, pure-white surfaces, hairline borders and no tinted washes.
+  // "whiteCards" palettes (Indigo, Burgundy) are the paper-and-ink look: a calm
+  // off-white ground, pure-white surfaces, hairline borders and no tinted washes.
   const whiteCards = !isDark && palette.whiteCards === true;
   const bg = isDark ? mix(basePrimary, "#000000", 0.9) : whiteCards ? neutral : mix(neutral, "#FFFFFF", 0.25);
   const surface = isDark ? mix(basePrimary, "#000000", 0.8) : whiteCards ? "#FFFFFF" : mix(paletteSurface, "#FFFFFF", 0.55);
@@ -225,7 +226,7 @@ function buildTokens(palette, mode) {
     "ds-chart-6": infoBase,
     "ds-shadow": shadow,
     "ds-gradient-from": primary,
-    "ds-gradient-to": mix(primary, "#FFFFFF", isDark ? 0.14 : 0.08),
+    "ds-gradient-to": isDark ? DARK_GRADIENT_TO : palette.gradientTo || mix(primary, "#FFFFFF", 0.08),
     "ds-ink": ink,
     "ds-on-ink": onInk,
     "ds-on-ink-muted": onInkMuted,
@@ -267,9 +268,10 @@ blocks.push(`:root {\n${tokensToDeclarations(fallback)}\n}`);
 for (const palette of palettes) {
   for (const mode of ["light", "dark"]) {
     const tokens = buildTokens(palette, mode);
-    blocks.push(
-      `:root[data-theme="${palette.id}"][data-appearance="${mode}"] {\n${tokensToDeclarations(tokens)}\n}`
-    );
+    let selector = `:root[data-theme="${palette.id}"][data-appearance="${mode}"]`;
+    // The meeting room stays dark in every theme (.ds-force-dark), on the brand's dark tokens.
+    if (palette.id === "navy" && mode === "dark") selector += ",\n.ds-force-dark";
+    blocks.push(`${selector} {\n${tokensToDeclarations(tokens)}\n}`);
   }
 }
 

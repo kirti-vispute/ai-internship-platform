@@ -89,7 +89,8 @@ function KanbanCandidateCardImpl({
       onDragStart={(event) => onDragStart(event, application._id)}
       aria-label={`${name}, ${role}`}
       className={cn(
-        "company-dashboard-item-card group !p-3 transition",
+        // h-auto: the shared card is height:100%, which in a column list splits the column between cards.
+        "company-dashboard-item-card group h-auto !p-3 transition",
         draggable && !saving && "cursor-grab active:cursor-grabbing",
         selected && "ring-2 ring-[var(--ds-accent)]",
         saving && "opacity-60"

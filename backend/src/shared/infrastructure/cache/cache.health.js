@@ -41,7 +41,7 @@ async function getCacheHealth() {
       ping: null,
       memory: null,
       redisVersion: null,
-      fallback: "mongodb",
+      fallback: "memory",
       message: connection.getLastError() || "Redis not reachable"
     };
   }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
   href?: string;
 };
@@ -15,7 +15,9 @@ const variants = {
     "bg-[linear-gradient(135deg,var(--ds-gradient-from,#1f6fff),var(--ds-gradient-to,#22d3ee))] text-[var(--ds-on-primary,#fff)] [&_span:has(>svg)]:text-current shadow-glow hover:brightness-110 hover:-translate-y-0.5",
   secondary:
     "border border-[var(--ds-border)] bg-[var(--ds-surface)] text-[var(--ds-text)] shadow-soft hover:border-[var(--ds-border-strong)] hover:bg-[var(--ds-surface-raised)]",
-  ghost: "bg-transparent text-[var(--ds-muted)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]"
+  ghost: "bg-transparent text-[var(--ds-muted)] hover:bg-[var(--ds-hover)] hover:text-[var(--ds-text)]",
+  // Its own variant: a background colour passed to "primary" sits under the gradient and never shows.
+  danger: "bg-[var(--ds-danger)] text-[var(--ds-on-danger)] shadow-soft hover:brightness-110"
 };
 
 const sizes = {

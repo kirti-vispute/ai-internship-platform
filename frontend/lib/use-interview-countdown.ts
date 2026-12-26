@@ -18,8 +18,8 @@ export function useTickingNow(intervalMs = 60_000): number | null {
 }
 
 /** Live-updating countdown to an interview's start time. Returns null until
- *  the first tick (avoids a server/client render mismatch) or if there's no
- *  valid date/time to count down to. */
+ *  the first tick (avoids a server/client render mismatch), if there's no
+ *  valid date/time to count down to, or once the start time has passed. */
 export function useInterviewCountdown(
   interviewDate?: string,
   interviewTime?: string,
@@ -27,5 +27,6 @@ export function useInterviewCountdown(
 ): CountdownParts | null {
   const now = useTickingNow(intervalMs);
   if (now === null) return null;
-  return getCountdownParts(interviewDate, interviewTime, now);
+  const parts = getCountdownParts(interviewDate, interviewTime, now);
+  return parts && parts.totalMs > 0 ? parts : null;
 }

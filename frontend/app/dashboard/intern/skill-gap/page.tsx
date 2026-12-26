@@ -9,6 +9,7 @@ import { FEATURE_FLAGS } from "@/constants/featureFlags";
 import { ReportDownloadButton } from "@/components/reports/report-download-button";
 import { apiRequest } from "@/lib/api-client";
 import { SkeletonPage } from "@/components/ui/skeleton";
+import { DashboardPageHeader } from "@/components/dashboard/shared/dashboard-page-header";
 
 export default function InternSkillGapPage() {
   const router = useRouter();
@@ -77,7 +78,12 @@ export default function InternSkillGapPage() {
   );
 
   return (
-    <>
+    <div className="dashboard-stack">
+      <DashboardPageHeader
+        title="Skill Gap Analysis"
+        subtitle="The skills your target role asks for, and which ones you already show."
+        actions={<ReportDownloadButton reportKey="skill-gap" label="Download Skill Gap PDF" disabled={!profile?.resumeUploaded} />}
+      />
       {loading ? (
           <SkeletonPage />
         ) : (
@@ -92,12 +98,10 @@ export default function InternSkillGapPage() {
               <div className="surface-subtle px-4 py-3 text-sm text-[var(--ds-text-secondary)]">AI features are currently disabled.</div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <InternshipPicker value={internshipId} onChange={handleInternshipChange} />
-                  <ReportDownloadButton reportKey="skill-gap" label="Download Skill Gap PDF" disabled={!profile?.resumeUploaded} />
-                </div>
+                <InternshipPicker value={internshipId} onChange={handleInternshipChange} />
 
                 <SkillGapAnalysisPanel
+                  hideTitle
                   profile={profile}
                   analysis={profile?.resume?.analysis}
                   loadingRole={loadingRole}
@@ -108,6 +112,6 @@ export default function InternSkillGapPage() {
             )}
           </div>
       )}
-    </>
+    </div>
   );
 }
