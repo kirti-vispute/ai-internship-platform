@@ -31,6 +31,8 @@ const PLATFORM_CONFIG = Object.freeze({
     groqApiKey: process.env.GROQ_API_KEY || "",
     groqModel: process.env.GROQ_MODEL || "llama-3.1-8b-instant",
     groqTranscribeModel: process.env.GROQ_TRANSCRIBE_MODEL || "whisper-large-v3-turbo",
+    googleApiKey: process.env.GOOGLE_AI_API_KEY || "",
+    gemmaModel: process.env.GEMMA_MODEL || "gemma-4-26b-a4b-it",
     huggingFaceApiKey: process.env.HUGGINGFACE_API_KEY || process.env.HF_API_KEY || "",
     huggingFaceModel: process.env.HUGGINGFACE_MODEL || "mistralai/Mistral-7B-Instruct-v0.2",
     cacheTtlSeconds: toInt(process.env.AI_CACHE_TTL_SECONDS, 86400),

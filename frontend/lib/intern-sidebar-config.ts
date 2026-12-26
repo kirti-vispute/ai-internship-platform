@@ -15,6 +15,7 @@ import {
   LineChart,
   Lightbulb,
   MessageSquare,
+  Radar,
   Rocket,
   Search,
   Sparkles,
@@ -88,6 +89,12 @@ const BASE_SECTIONS: InternSidebarSectionConfig[] = [
         } satisfies InternSidebarSectionConfig
       ]
     : []),
+  {
+    title: "AI Assistance",
+    collapsible: true,
+    collapsibleIcon: Radar,
+    items: [{ label: "LinkedIn Job Finder", href: "/dashboard/intern/ai-assistance/linkedin", icon: Radar }]
+  },
   {
     title: "Learning",
     collapsible: true,
