@@ -1,6 +1,6 @@
-# CareerSetu Brand System
+# InternAI Brand System
 
-Unified branding for the CareerSetu platform. Visual theme (CSS tokens, colors, layout) is unchanged — only name, slogan, and logo assets were updated.
+Unified branding for InternAI platform. Visual theme (CSS tokens, colors, layout) is unchanged; only name, slogan, and logo assets were updated.
 
 ## Central configuration
 
@@ -19,7 +19,7 @@ Unified branding for the CareerSetu platform. Visual theme (CSS tokens, colors, 
 
 **Connecting Skills to Success**
 
-## Reports & email
+## Reports and email
 
-- PDF headers, watermarks, and footers use CareerSetu branding via `report-pdf.service.js`
-- Transactional email uses CareerSetu name, slogan, and logo URL from `email-template.service.js`
+- PDF headers, watermarks, and footers use InternAI branding through `report-pdf.service.js`.
+- Transactional email uses InternAI name, slogan, and logo URL from `email-template.service.js`.

@@ -31,3 +31,5 @@ Thumbs.db
 
 # Python cache
 backend/scorer/__pycache__/
+# Uploaded resumes/certificates written by local runs: personal data, never commit
+backend/src/modules/uploads/
