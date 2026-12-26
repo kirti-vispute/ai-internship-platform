@@ -439,3 +439,8 @@ describe("cover letter word count and grammar (120-180 word target)", () => {
     expect(letter.toLowerCase()).not.toMatch(/very excited|passionate|dream job|perfect fit/);
   });
 });
+
+test("a skill in a group without a label is still listed under Other", () => {
+  const facts = collectVerifiedFacts({ skills: ["Operating Systems", "React"] });
+  expect(renderTailoredResumeHighlights(facts, {})).toContain("Other: Operating Systems");
+});

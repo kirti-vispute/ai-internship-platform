@@ -125,7 +125,7 @@ describe("structuredResumeParse -- field normalization preserves legitimate tech
       "CGPA: 8.2 | 2022 - 2026"
     ]);
     const parsed = structuredResumeParse(text);
-    expect(parsed.skills).toEqual(expect.arrayContaining(["Javascript", "React", "Node.js", "MongoDB", "Python", "Django"]));
+    expect(parsed.skills).toEqual(expect.arrayContaining(["JavaScript", "React", "Node.js", "MongoDB", "Python", "Django"]));
     expect(parsed.education.length).toBeGreaterThan(0);
     expect(parsed.education[0].degree.toLowerCase()).toContain("tech");
     expect(parsed.projects[0].techStack).toEqual(expect.arrayContaining(["React", "Node.js", "MongoDB"]));

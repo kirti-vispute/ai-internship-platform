@@ -152,7 +152,7 @@ export type InternProfile = {
       technicalSkills?: string[];
       softSkills?: string[];
       skillCategories?: Record<string, string[]>;
-      projects?: Array<{ title?: string; techStack?: string[]; description?: string; demoLink?: string; githubLink?: string }>;
+      projects?: Array<{ title?: string; techStack?: string[]; tagline?: string; description?: string; demoLink?: string; githubLink?: string }>;
       education?: Array<{ degree?: string; branch?: string; institution?: string; startYear?: string; endYear?: string; graduationYear?: string; grade?: string; raw?: string }>;
       certifications?: Array<{ name?: string; issuer?: string; year?: string; raw?: string }>;
       experience?: Array<{ role?: string; company?: string; duration?: string; description?: string }>;

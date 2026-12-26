@@ -159,7 +159,8 @@ function looseSkillKey(skill) {
 
 function groupSkillsByCategory(skills) {
   const categorized = categorizeSkillsForResume(skills);
-  const categorizedKeySet = new Set(Object.values(categorized).flat().map(looseSkillKey));
+  // Only groups that have a label here count as placed; the parser's other groups still land in "Other".
+  const categorizedKeySet = new Set(SKILL_CATEGORY_ORDER.flatMap((key) => categorized[key] || []).map(looseSkillKey));
   const groups = [];
   for (const key of SKILL_CATEGORY_ORDER) {
     if (categorized[key]?.length) groups.push({ label: SKILL_CATEGORY_LABELS[key], skills: categorized[key] });
