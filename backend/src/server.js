@@ -12,6 +12,7 @@ const { initInterviewSocket } = require("./shared/socket/interview.socket");
 const interviewScheduler = require("./modules/interviews/services/interview-scheduler.service");
 const jobAgentScheduler = require("./modules/job-agent/services/job-agent-scheduler.service");
 const logger = require("./shared/logger");
+const { startKeepAwake } = require("./shared/utils/keep-awake");
 
 function assertRequiredEnv() {
   const required = ["MONGO_URI", "JWT_SECRET"];
@@ -89,6 +90,7 @@ async function startServer() {
 
   server.listen(port, () => {
     logger.info(`[startup] Server running on port ${port}`);
+    startKeepAwake();
   });
 
   server.on("error", (error) => {
