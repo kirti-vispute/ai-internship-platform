@@ -6,6 +6,7 @@ const app = require("./app");
 const connectDB = require("./shared/database/db");
 const { closePostgresPool, isPostgresEnabled } = require("./shared/infrastructure/db/postgres.client");
 const { seedDatabase } = require("./shared/data/seedDatabase");
+const { addDemoAccounts } = require("./shared/data/addDemoAccounts");
 const { bootstrapPlatformServices } = require("./shared/infrastructure/bootstrap");
 const { initChatSocket, getChatIo } = require("./shared/socket/chat.socket");
 const { initInterviewSocket } = require("./shared/socket/interview.socket");
@@ -91,6 +92,13 @@ async function startServer() {
   server.listen(port, () => {
     logger.info(`[startup] Server running on port ${port}`);
     startKeepAwake();
+
+    // For hosts with no shell: set ADD_DEMO_ACCOUNTS=true there. Not awaited, so health checks pass.
+    if (process.env.ADD_DEMO_ACCOUNTS === "true") {
+      addDemoAccounts()
+        .then(({ added }) => logger.info(`[startup] Demo accounts added: ${added}`))
+        .catch((error) => logger.error("[startup] Adding demo accounts failed:", error.message));
+    }
   });
 
   server.on("error", (error) => {

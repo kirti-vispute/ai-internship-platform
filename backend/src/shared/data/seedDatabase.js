@@ -24,18 +24,19 @@ async function resetCollections() {
   ]);
 }
 
-async function seedDatabase({ reset = false } = {}) {
-  if (!reset) {
+// additive: insert `data` beside what is already there. The caller checks its emails are free.
+async function seedDatabase({ reset = false, additive = false, data = seedData } = {}) {
+  if (!reset && !additive) {
     const existingUsers = await User.countDocuments();
     if (existingUsers > 0) {
       return { seeded: false, reason: "database-not-empty" };
     }
-  } else {
+  } else if (reset) {
     await resetCollections();
   }
 
   const usersByEmail = {};
-  for (const userSeed of seedData.users) {
+  for (const userSeed of data.users) {
     const user = await User.create({
       email: userSeed.email,
       role: userSeed.role,
@@ -98,7 +99,7 @@ function buildSeedResumeLines(profileSeed) {
   fs.mkdirSync(SEED_RESUME_DIR, { recursive: true });
 
   const internProfilesByEmail = {};
-  for (const profileSeed of seedData.internProfiles) {
+  for (const profileSeed of data.internProfiles) {
     const user = usersByEmail[profileSeed.email];
     const lines = buildSeedResumeLines(profileSeed);
     const resumeText = lines.join("\n");
@@ -130,7 +131,7 @@ function buildSeedResumeLines(profileSeed) {
   }
 
   const companiesByEmail = {};
-  for (const companySeed of seedData.companyProfiles) {
+  for (const companySeed of data.companyProfiles) {
     const user = usersByEmail[companySeed.companyEmail];
     const company = await CompanyProfile.create({
       user: user._id,
@@ -139,7 +140,7 @@ function buildSeedResumeLines(profileSeed) {
     companiesByEmail[company.companyEmail] = company;
   }
 
-  for (const userSeed of seedData.users) {
+  for (const userSeed of data.users) {
     if (!userSeed.linkedCompanyEmail) continue;
     const user = usersByEmail[userSeed.email];
     const company = companiesByEmail[userSeed.linkedCompanyEmail];
@@ -149,7 +150,7 @@ function buildSeedResumeLines(profileSeed) {
   }
 
   const internshipsByRole = {};
-  for (const internshipSeed of seedData.internships) {
+  for (const internshipSeed of data.internships) {
     const company = companiesByEmail[internshipSeed.companyEmail];
     const hrUser = internshipSeed.assignToHrEmail ? usersByEmail[internshipSeed.assignToHrEmail] : null;
     const { assignToHrEmail, companyEmail, ...internshipFields } = internshipSeed;
@@ -162,7 +163,7 @@ function buildSeedResumeLines(profileSeed) {
     internshipsByRole[internship.role] = internship;
   }
 
-  for (const applicationSeed of seedData.applications) {
+  for (const applicationSeed of data.applications) {
     const intern = internProfilesByEmail[applicationSeed.internEmail];
     const internship = internshipsByRole[applicationSeed.internshipRole];
     const hrUser = applicationSeed.assignToHrEmail ? usersByEmail[applicationSeed.assignToHrEmail] : null;
